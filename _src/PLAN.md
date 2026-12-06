@@ -19,5 +19,6 @@
 
 Очередь (все линии первого плана готовы; дальше — по запросу):
 - этика (готово, k12: 13 узлов — virtue-ethics, utilitarianism, bentham, hume-law, metaethics, nietzsche, rawls, habermas, jonas, schweitzer, env-ethics, bioethics, science-ethics)
+- память (готово, k13: 16 узлов)
 
 Узлы разных линий могут ссылаться друг на друга ([[id]] и rel).
