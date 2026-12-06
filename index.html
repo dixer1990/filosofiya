@@ -531,21 +531,23 @@ function vExam() {
 function examStart(list) {
   setTitle('Экзамен · подготовка', true);
   let left = S.set.prep * 60;
-  app.innerHTML = `<div class="card"><h2>Ваш билет</h2>${list.map((q, k) => `<p><b>${k + 1}.</b> ${esc(q.title)} <span class="small muted">(№ ${q.n})</span></p>`).join('')}</div>
+  app.innerHTML = `<div class="card"><h2>Ваш билет</h2>${list.map((q, k) => `<p><b>${k + 1}.</b> ${esc(q.title)} <span class="small muted">(№ ${q.n})</span></p><textarea id="nt${k}" rows="4" placeholder="Черновик плана ответа — как на листке при подготовке (необязательно)" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px"></textarea>`).join('')}</div>
    <div class="card"><p class="small muted" style="margin:0">Подготовка</p><div class="timer" id="pv">${fmt(left)}</div><button class="btn block" id="pg">Начать отвечать</button></div>`;
   if (left > 0) { const t0 = Date.now(); TM = { h: setInterval(() => { const l = left - (Date.now() - t0) / 1000; $('#pv').textContent = fmt(l); if (l <= 0) { clearInterval(TM.h); TM = null; $('#pv').classList.add('over'); toast('Время подготовки вышло'); } }, 500) }; }
-  $('#pg').onclick = () => { stopAll(); examAnswer(list, 0, []); };
+  $('#pg').onclick = () => { const notes = list.map((_, k) => ($('#nt' + k).value || '').trim()); stopAll(); examAnswer(list, 0, [], notes); };
 }
-function examAnswer(list, k, grades) {
+function examAnswer(list, k, grades, notes) {
+  notes = notes || [];
   const q = list[k]; setTitle(`Экзамен · вопрос ${k + 1} из ${list.length}`, true);
-  app.innerHTML = `<div class="qhead"><div class="n">Вопрос ${k + 1} · билет № ${q.n}</div><h2>${esc(q.title)}</h2></div>`;
+  app.innerHTML = `<div class="qhead"><div class="n">Вопрос ${k + 1} · билет № ${q.n}</div><h2>${esc(q.title)}</h2></div>${notes[k] ? `<div class="card small"><b>Ваш черновик:</b><div style="white-space:pre-wrap;margin-top:4px">${esc(notes[k])}</div></div>` : ''}`;
   app.appendChild(oralBlock(q, g => {
     afterOral(q.n, g); grades.push(g);
-    if (k + 1 < list.length) examAnswer(list, k + 1, grades);
+    if (k + 1 < list.length) examAnswer(list, k + 1, grades, notes);
     else {
       setTitle('Экзамен · итог', true);
       app.innerHTML = `<div class="card"><h2>Итог</h2>${list.map((q, j) => `<p><a href="#/q/${q.n}">№ ${q.n}</a> ${esc(q.title)} — <b>${['плавал', 'нормально', 'уверенно'][grades[j]]}</b></p>`).join('')}
-      <div class="btns"><button class="btn" onclick="vExam()">Ещё билет</button><a class="btn sec" href="#/">Сегодня</a></div></div>`;
+      <div class="btns"><button class="btn" onclick="vExam()">Ещё билет</button><a class="btn sec" href="#/">Сегодня</a></div></div>` +
+      list.map((q, j) => `<div class="sect">Разбор: № ${q.n}</div>${notes[j] ? `<div class="card small"><b>Ваш черновик</b><div style="white-space:pre-wrap;margin-top:4px">${esc(notes[j])}</div></div>` : ''}<div class="card small"><b>План из конспекта</b><ol style="margin:6px 0 0;padding-left:20px">${planPoints(q).map(p => `<li>${esc(p)}</li>`).join('')}</ol></div>${typeof kRelatedHtml === 'function' ? kRelatedHtml(q.n).replace('Подробнее в «Кругозоре»:', 'Что стоило бы упомянуть из «Кругозора»:') : ''}`).join('');
     }
   }));
 }

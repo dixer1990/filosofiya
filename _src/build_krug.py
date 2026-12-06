@@ -5,7 +5,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, '_src')
-TYPES = {'p', 'w', 'i', 's', 'e', 'l'}
+TYPES = {'p', 'w', 'i', 's', 'e', 'd', 'l'}
 RELS = {'auth', 'infl', 'crit', 'dev', 'part', 'rel'}
 ERR = []
 

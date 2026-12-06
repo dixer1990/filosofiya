@@ -15,7 +15,7 @@ const KREL = {
   crit: ['критиковал', 'критика со стороны', '#b3402f'], dev: ['ввёл или развил', 'кто ввёл или развил', '#2e7d4f'],
   part: ['связан со школой или событием', 'участники и представители', '#7a3e8e'], rel: ['связано', 'связано', '#8a8f9c']
 };
-const KT = { p: ['Человек', '#2f3a6b', 'Люди'], w: ['Книга', '#a86b12', 'Книги и работы'], i: ['Идея', '#2e7d4f', 'Идеи и понятия'], s: ['Школа', '#7a3e8e', 'Школы и направления'], e: ['Событие', '#b3402f', 'События'] };
+const KT = { p: ['Человек', '#2f3a6b', 'Люди'], w: ['Книга', '#a86b12', 'Книги и работы'], i: ['Идея', '#2e7d4f', 'Идеи и понятия'], s: ['Школа', '#7a3e8e', 'Школы и направления'], e: ['Событие', '#b3402f', 'События'], d: ['Спор', '#0f6e78', 'Споры'] };
 
 function kS() { S.kr = S.kr || {}; S.kr.rd = S.kr.rd || {}; S.kr.cd = S.kr.cd || {}; S.kr.tb = S.kr.tb || {}; return S.kr; }
 function lS() { S.lg = S.lg || {}; S.lg.rd = S.lg.rd || {}; S.lg.tb = S.lg.tb || {}; S.lg.x = S.lg.x || {}; return S.lg; }
@@ -49,22 +49,31 @@ function kSrc(n) {
   return h;
 }
 const kLineNodes = lid => KR.nodes.filter(n => n.line === lid).sort((a, b) => a.yr - b.yr);
+function kRevOk(n) {
+  if (!n.tag || n.t === 'd') return false;
+  const t = n.tag.toLowerCase();
+  return !n.h.toLowerCase().replace(/[«»().,:;!?—]/g, ' ').split(/\s+/).some(w => w.length > 3 && t.includes(w.slice(0, Math.max(4, w.length - 2))));
+}
+function kMask(t, n) {
+  let r = t.replace(/\[\[[\w-]+\|?([^\]]*)\]\]/g, '$1');
+  n.h.replace(/[«»().,:;!?—]/g, ' ').split(/\s+/).filter(w => w.length > 3 && w[0] !== w[0].toLowerCase()).forEach(w => { const st = w.slice(0, Math.max(4, w.length - 2)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); r = r.replace(new RegExp(st + '[а-яёa-z]*', 'gi'), '…'); });
+  return r;
+}
 const kDue = () => { const c = kS().cd, t = iso(today()); return Object.keys(c).filter(id => KN[id] && c[id].due <= t); };
 
 /* ---------- главная «Кругозора» ---------- */
 function vKHome() {
   setTitle('Кругозор'); const k = kS();
-  let h = `<div class="card small">Здесь — подробное чтение вне экзаменационных билетов: линии идей, люди, книги и понятия со связями. У каждой страницы два режима: <b>коротко</b> — для быстрого повторения и <b>подробно</b> — для изучения.</div>`;
-  KR.lines.forEach(l => {
-    const ns = kLineNodes(l.id), rd = ns.filter(n => k.rd[n.id]).length;
-    h += `<div class="card"><h2>${esc(l.h)}</h2><div class="bar" style="margin:8px 0"><i style="width:${100 * rd / ns.length}%;background:var(--accent2)"></i></div>
-      <p class="small muted">Прочитано страниц: ${rd} из ${ns.length}</p>
-      <div class="btns"><a class="btn" href="#/k/line/${l.id}">Обзор линии</a><a class="btn sec" href="#/k/list/${l.id}">Все страницы</a></div>
-      <div class="btns"><a class="btn sec" href="#/k/map">◎ Карта связей</a><a class="btn sec" href="#/k/t/${l.id}">Тест</a></div></div>`;
-  });
-  const due = kDue().length, all = Object.keys(k.cd).length;
-  h += `<div class="card"><h2>Карточки для повторения</h2><p class="small">Каждая прочитанная страница становится карточкой: название — вспомните главное — проверьте себя. Интервалы те же, что у билетов.</p>
-    <p class="small muted">Карточек: ${all} · пора повторить: ${due}</p><a class="btn block${due ? '' : ' sec'}" href="#/k/cards">${due ? 'Повторить ' + due : 'Пока нечего повторять'}</a></div>`;
+  const due = kDue().length, all = Object.keys(k.cd).length, xr = kXR().length, sp = kLineNodes('spory').length;
+  let h = `<div class="card small">Подробное чтение вне билетов: линии идей, люди, книги и понятия со связями. У каждой страницы два режима: <b>коротко</b> — для повторения и <b>подробно</b> — для изучения.</div>`;
+  h += `<div class="tiles" style="margin-bottom:14px">
+    <a href="#/k/map"><span class="ti">◎</span><b>Карта связей</b><small>${KR.nodes.length} страниц, ${KR.edges.length} связей</small></a>
+    <a href="#/k/cards"><span class="ti">⟳</span><b>Карточки</b><small>${due ? 'пора повторить: ' + due : all ? 'в повторении: ' + all : 'появятся после чтения'}</small></a>
+    <a href="#/k/line/spory"><span class="ti">⚖</span><b>Споры</b><small>${sp} дуэлей идей</small></a>
+    <a href="#/k/xr"><span class="ti">❝</span><b>Хрестоматия</b><small>${xr} фрагментов первоисточников</small></a></div>`;
+  const rows = KR.lines.filter(l => l.id !== 'spory').map(l => { const ns = kLineNodes(l.id), rd = ns.filter(n => k.rd[n.id]).length; return `<a class="lrow" href="#/k/line/${l.id}"><span class="lt">${esc(l.h.split(':')[0])}</span><span class="bar"><i style="width:${100 * rd / ns.length}%;background:var(--accent2)"></i></span><small>${rd}/${ns.length}</small></a>`; });
+  h += `<div class="sect">Линии</div><div class="card tasks">${rows.join('')}</div>`;
+  h += `<p class="small muted" style="margin:4px 2px">В линии — обзор, все страницы и тест. Прочитанная страница становится карточкой для повторения.</p>`;
   app.innerHTML = h;
 }
 
@@ -74,7 +83,10 @@ function vKLine(id) {
   let h = `<div class="qhead"><h2>${esc(l.h)}</h2></div><div class="keybox"><div class="tag">Коротко</div><ul>${l.key.map(k => `<li>${kText(k)}</li>`).join('')}</ul></div>`;
   h += `<div class="k">${kParas(l.p)}</div>`;
   h += `<div class="btns"><a class="btn sec" href="#/k/list/${id}">Все страницы</a><a class="btn sec" href="#/k/map">◎ Карта</a><a class="btn" href="#/k/t/${id}">Тест</a></div>`;
+  const kk = kS(), ns = kLineNodes(id), inq = ns.filter(n => kk.cd[n.id]).length;
+  h += `<div class="card small"><b>Повторение.</b> В карточках ${inq} из ${ns.length} страниц линии. ${inq < ns.length ? 'Можно добавить остальные — они будут приходить понемногу, по пять в день.' : 'Вся линия уже в повторении.'}${inq < ns.length ? `<button class="btn sec block" id="addq" style="margin-top:8px">Добавить всю линию в карточки</button>` : ''}</div>`;
   app.innerHTML = h; window.scrollTo(0, 0);
+  const ab = $('#addq'); if (ab) ab.onclick = () => { let d = 0, c = 0; ns.forEach(n => { if (!kk.cd[n.id]) { kk.cd[n.id] = { st: 0, due: addDays(d) }; if (++c % 5 === 0) d++; } }); save(); toast('Добавлено карточек: ' + c); vKLine(id); };
 }
 
 function vKList(lid) {
@@ -148,7 +160,7 @@ function vKMap() {
   const ns = KR.nodes, P = {};
   ns.forEach(n => P[n.id] = [n.x * SC, n.yy * SC]);
   const maxY = Math.max(...ns.map(n => P[n.id][1])) + 40, maxX = Math.max(...ns.map(n => P[n.id][0])) + 160;
-  const f = S.set.kmf || { p: 1, w: 1, i: 1, s: 1, e: 1 };
+  const f = Object.assign({ p: 1, w: 1, i: 1, s: 1, e: 1, d: 1 }, S.set.kmf || {});
   const ml = S.set.kml || '';
   app.innerHTML = `<div class="mapbar"><select id="mlsel" class="fchip on"><option value="">Все линии</option>${KR.lines.map(l => `<option value="${l.id}"${ml === l.id ? ' selected' : ''}>${esc(l.h.split(':')[0])}</option>`).join('')}</select></div><div class="mapbar">${Object.keys(KT).map(t => `<button class="fchip${f[t] ? ' on' : ''}" data-t="${t}"><i style="background:${KT[t][1]}"></i>${KT[t][2].split(' ')[0]}</button>`).join('')}</div>
     <div class="mapwrap" id="mw"><svg id="msv"></svg>
@@ -223,17 +235,20 @@ function kSelect(id) {
 /* ---------- карточки ---------- */
 function vKCards() {
   setTitle('Карточки', true);
-  const k = kS(); const q = shuffle(kDue()); let i = 0, good = 0;
+  const k = kS(); const allDue = kDue(); const q = shuffle(allDue).slice(0, 20); let i = 0, good = 0;
   if (!q.length) { app.innerHTML = `<div class="card"><h2>Сегодня повторять нечего</h2><p>Карточки появляются, когда вы открываете страницы «Кругозора». Первое повторение — на следующий день.</p><a class="btn block" href="#/k">К «Кругозору»</a></div>`; return; }
   const show = () => {
     if (i >= q.length) { app.innerHTML = `<div class="card" style="text-align:center"><div class="timer">${good}/${q.length}</div><p>Повторение закончено.</p><a class="btn block" href="#/k">К «Кругозору»</a></div>`; return; }
-    const n = KN[q[i]];
-    app.innerHTML = `<div class="prog">${q.map((_, j) => `<i class="${j < i ? 'd' : j === i ? 'c' : ''}"></i>`).join('')}</div>
-      <div class="card flash">${kChip(n.t)}<h2 style="font-size:22px;margin:8px 0 4px">${esc(n.h)}</h2><div class="small muted">${esc(n.y || '')}</div>
-      <p class="small" style="margin-top:14px">Вспомните главное: кто это или что это, с кем связано, почему важно.</p>
-      <div id="ans"></div><button class="btn block" id="sh">Показать главное</button></div>`;
+    const n = KN[q[i]], rev = kRevOk(n) && Math.random() < .4;
+    const front = rev ? `<div class="card flash">${kChip(n.t)}<p class="small muted" style="margin:10px 0 2px">Кто или что это?</p><h2 style="font-size:19px;margin:4px 0">${esc(n.tag)}</h2><div class="small muted">${esc(n.y || '')}</div>
+      <ul class="small" style="margin:10px 0 0;padding-left:18px">${n.key.slice(0, 2).map(x => `<li>${esc(kMask(x, n))}</li>`).join('')}</ul>
+      <p class="small" style="margin-top:12px">Назовите имя или понятие и вспомните, почему это важно.</p>`
+      : `<div class="card flash">${kChip(n.t)}<h2 style="font-size:22px;margin:8px 0 4px">${esc(n.h)}</h2><div class="small muted">${esc(n.y || '')}</div>
+      <p class="small" style="margin-top:14px">Вспомните главное: кто это или что это, с кем связано, почему важно.</p>`;
+    app.innerHTML = `<div class="prog">${q.map((_, j) => `<i class="${j < i ? 'd' : j === i ? 'c' : ''}"></i>`).join('')}</div>${allDue.length > q.length && i === 0 ? `<p class="small muted">Сегодня к повторению ${allDue.length}; здесь первые 20, остальные можно повторить следующим заходом.</p>` : ''}
+      ${front}<div id="ans"></div><button class="btn block" id="sh">Показать ответ</button></div>`;
     $('#sh').onclick = () => {
-      $('#ans').innerHTML = `<div class="keybox"><ul>${n.key.map(x => `<li>${kText(x)}</li>`).join('')}</ul></div><a class="small" href="#/k/${n.id}">Открыть страницу целиком</a>
+      $('#ans').innerHTML = `${rev ? `<h2 style="font-size:21px;margin:10px 0 6px">${esc(n.h)}</h2>` : ''}<div class="keybox"><ul>${n.key.map(x => `<li>${kText(x)}</li>`).join('')}</ul></div><a class="small" href="#/k/${n.id}">Открыть страницу целиком</a>
         <div class="grade"><button class="g0" data-g="0">Не вспомнил</button><button class="g1" data-g="1">С трудом</button><button class="g2" data-g="2">Помню</button></div>`;
       $('#sh').remove();
       app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
@@ -665,6 +680,34 @@ function vLBay() {
   });
 }
 
+/* ---------- хрестоматия ---------- */
+const XR_Y = { 'Аристотель': -340, 'Платон': -380, 'Аврелий Августин': 400, 'Августин': 400, 'Белмонтский доклад': 1979 };
+function kXR() {
+  if (kXR.c) return kXR.c;
+  const out = [];
+  ((typeof D !== 'undefined' && D.inserts) || []).forEach(i => { const m = (i.w || '').match(/(\d{4})/); out.push({ ins: i, y: m ? +m[1] : (XR_Y[i.a] ?? XR_Y[i.a.split(';')[0]] ?? 1900), src: i.q && i.q.length ? { h: '#/q/' + i.q[0], t: 'Билет № ' + i.q[0] } : null }); });
+  KR.nodes.forEach(n => (n.ins || []).forEach(i => { const m = (i.w || '').match(/\((\d{4})/) || (i.w || '').match(/(\d{4})/); out.push({ ins: i, y: m ? +m[1] : (XR_Y[i.a] ?? XR_Y[i.a.split(';')[0]] ?? n.yr), src: { h: '#/k/' + n.id, t: n.h } }); }));
+  const seen = new Set();
+  kXR.c = out.filter(x => { const key = x.ins.a + '|' + (x.ins.p[0] || '').slice(0, 40); if (seen.has(key)) return false; seen.add(key); return true; }).sort((a, b) => a.y - b.y);
+  return kXR.c;
+}
+function vKXR(i) {
+  const L = kXR();
+  if (i !== undefined && L[+i]) {
+    const x = L[+i]; setTitle('Хрестоматия', true);
+    app.innerHTML = pageHtml(x.ins) + `${x.src ? `<p class="small" style="margin:10px 2px">Откуда этот фрагмент в приложении: <a href="${x.src.h}">${esc(x.src.t)}</a></p>` : ''}<div class="pager">${+i > 0 ? `<a href="#/k/xr/${+i - 1}">‹ Назад</a>` : '<span></span>'}${+i < L.length - 1 ? `<a href="#/k/xr/${+i + 1}">Дальше ›</a>` : '<span></span>'}</div>`;
+    window.scrollTo(0, 0); return;
+  }
+  setTitle('Хрестоматия', true);
+  const f = S.set.xrf || 'all';
+  const KN2 = { t: 'перевод для приложения', p: 'пересказ', o: 'подлинный текст' };
+  const vis = L.map((x, j) => [x, j]).filter(([x]) => f === 'all' || x.ins.k === f);
+  app.innerHTML = `<div class="card small">Фрагменты первоисточников, собранные из билетов и «Кругозора», по времени создания. Тексты до 1929 года переведены для приложения, авторы XX века даны пересказом, а русские тексты в общественном достоянии — подлинником.</div>
+    <div class="seg" style="position:static;margin:10px 0">${[['all', 'Все'], ['t', 'Переводы'], ['o', 'Подлинники'], ['p', 'Пересказы']].map(([k, t]) => `<a href="javascript:void 0" data-f="${k}" class="${f === k ? 'on' : ''}">${t}</a>`).join('')}</div>
+    <div class="card"><div class="tlist">${vis.map(([x, j]) => `<a href="#/k/xr/${j}"><span class="num" style="font-size:11px;width:auto;min-width:40px;padding:0 4px">${x.y < 0 ? -x.y + ' до н. э.' : x.y}</span><span><b>${esc(x.ins.a)}</b><br><span class="small muted">${esc(x.ins.w)} · ${KN2[x.ins.k]}</span></span></a>`).join('')}</div></div>`;
+  app.querySelectorAll('[data-f]').forEach(a => a.onclick = () => { S.set.xrf = a.dataset.f; save(); vKXR(); });
+}
+
 /* ---------- маршруты ---------- */
 function kRoute(h) {
   if (!h[0]) return vKHome();
@@ -672,6 +715,7 @@ function kRoute(h) {
   if (h[0] === 'list') return vKList(h[1] || 'yazyk');
   if (h[0] === 'map') return vKMap();
   if (h[0] === 'cards') return vKCards();
+  if (h[0] === 'xr') return vKXR(h[1]);
   if (h[0] === 't') { const l = KR.lines.find(x => x.id === h[1]); return kTestScreen('Тест: ' + (l ? l.h.split(':')[0] : ''), KR.tests[h[1]] || [], h[1], kS().tb, '#/k'); }
   return vKNode(h[0]);
 }
