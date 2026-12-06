@@ -1,8 +1,8 @@
 // Хранит файлы приложения «Философия науки» в телефоне, чтобы оно открывалось без интернета.
 // Работает только внутри своей папки и трогает только свой запас (кэш) — «Учёт занятий» и другие приложения на этом адресе не затрагиваются.
 const PREFIX = 'filosofiya-';
-const CACHE = PREFIX + 'v1';
-const FILES = ['./', './index.html', './data.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png'];
+const CACHE = PREFIX + 'v2';
+const FILES = ['./', './index.html', './data.js', './krug-data.js', './krug.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 
 const fill = () => caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))));
 

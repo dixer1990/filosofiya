@@ -1,0 +1,526 @@
+'use strict';
+/* «Кругозор» и «Логика». Загружается до основного скрипта; общие функции (app, esc, S, save, runItems…) берутся из него в момент вызова. */
+const KR = window.KRUG || { lines: [], nodes: [], edges: [], tests: {}, logic: { ch: [], tests: [] } };
+const KN = {}; KR.nodes.forEach(n => KN[n.id] = n);
+const LN = {}; KR.logic.ch.forEach((c, i) => { c.ord = i; LN[c.id] = c; });
+const KADJ = {};
+const KPAIR = new Set();
+// сначала содержательные связи, потом «связано», чтобы одна пара не показывалась дважды
+KR.edges.slice().sort((x, y) => (x[2] === 'rel') - (y[2] === 'rel')).forEach(([a, b, r]) => {
+  const key = a < b ? a + '|' + b : b + '|' + a; if (KPAIR.has(key)) return; KPAIR.add(key);
+  (KADJ[a] = KADJ[a] || []).push({ id: b, r, d: 1 }); (KADJ[b] = KADJ[b] || []).push({ id: a, r, d: -1 });
+});
+const KREL = {
+  auth: ['написал', 'автор', '#a86b12'], infl: ['повлиял на', 'испытал влияние', '#4a5aa8'],
+  crit: ['критиковал', 'критика со стороны', '#b3402f'], dev: ['ввёл или развил', 'кто ввёл или развил', '#2e7d4f'],
+  part: ['связан со школой или событием', 'участники и представители', '#7a3e8e'], rel: ['связано', 'связано', '#8a8f9c']
+};
+const KT = { p: ['Человек', '#2f3a6b', 'Люди'], w: ['Книга', '#a86b12', 'Книги и работы'], i: ['Идея', '#2e7d4f', 'Идеи и понятия'], s: ['Школа', '#7a3e8e', 'Школы и направления'], e: ['Событие', '#b3402f', 'События'] };
+
+function kS() { S.kr = S.kr || {}; S.kr.rd = S.kr.rd || {}; S.kr.cd = S.kr.cd || {}; S.kr.tb = S.kr.tb || {}; return S.kr; }
+function lS() { S.lg = S.lg || {}; S.lg.rd = S.lg.rd || {}; S.lg.tb = S.lg.tb || {}; S.lg.x = S.lg.x || {}; return S.lg; }
+function kHref(id) { return id.startsWith('l-') ? '#/l/' + id : '#/k/' + id; }
+function kTitle(id) { const n = KN[id] || LN[id]; return n ? n.h : id; }
+function kShort(n) {
+  let h = n.h;
+  if (n.t === 'p') { const w = h.split(' '); h = w[w.length - 1]; if (n.id === 'popova-sternin') h = 'Попова и Стернин'; }
+  else { const m = h.match(/«[^»]+»/); if (m && n.t === 'w') h = m[0]; h = h.replace(/\s*\(.*?\)\s*/g, ' ').replace(/:.*$/, '').trim(); }
+  return h.length > 24 ? h.slice(0, 23) + '…' : h;
+}
+function kText(t) {
+  let h = rich(t, null);
+  h = h.replace(/\[\[([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, id, txt) => `<a class="xref" href="${kHref(id)}">${txt || esc(kTitle(id))}</a>`);
+  return h;
+}
+function kParas(ps, ins) {
+  let h = '', at = 0;
+  const put = k => (ins || []).filter(x => x.at === k).map(pageHtml).join('');
+  ps.forEach((p, i) => {
+    h += put(i);
+    h += p.startsWith('## ') ? `<h3 class="kh3">${esc(p.slice(3))}</h3>` : `<p>${kText(p)}</p>`;
+  });
+  return h + put(ps.length);
+}
+function kChip(t) { const x = KT[t] || ['Глава', '#4a5aa8']; return `<span class="tchip" style="background:${x[1]}">${x[0]}</span>`; }
+function kSrc(n) {
+  let h = '';
+  if (n.r && n.r.length) h += `<div class="card small"><b>Где прочитать.</b><ul class="rd">${n.r.map(r => `<li>${esc(r.t)}${r.u ? ` — <a href="${esc(r.u)}" target="_blank" rel="noopener">открыть</a>` : ''}</li>`).join('')}</ul></div>`;
+  if (n.src && n.src.length) h += `<details class="src"><summary>Источники страницы (${n.src.length})</summary><ol>${n.src.map(s => `<li>${s.u ? `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>` : esc(s.t)}</li>`).join('')}</ol><p class="small muted">Ссылки открываются только при интернете.</p></details>`;
+  return h;
+}
+const kLineNodes = lid => KR.nodes.filter(n => n.line === lid).sort((a, b) => a.yr - b.yr);
+const kDue = () => { const c = kS().cd, t = iso(today()); return Object.keys(c).filter(id => KN[id] && c[id].due <= t); };
+
+/* ---------- главная «Кругозора» ---------- */
+function vKHome() {
+  setTitle('Кругозор'); const k = kS();
+  let h = `<div class="card small">Здесь — подробное чтение вне экзаменационных билетов: линии идей, люди, книги и понятия со связями. У каждой страницы два режима: <b>коротко</b> — для быстрого повторения и <b>подробно</b> — для изучения.</div>`;
+  KR.lines.forEach(l => {
+    const ns = kLineNodes(l.id), rd = ns.filter(n => k.rd[n.id]).length;
+    h += `<div class="card"><h2>${esc(l.h)}</h2><div class="bar" style="margin:8px 0"><i style="width:${100 * rd / ns.length}%;background:var(--accent2)"></i></div>
+      <p class="small muted">Прочитано страниц: ${rd} из ${ns.length}</p>
+      <div class="btns"><a class="btn" href="#/k/line/${l.id}">Обзор линии</a><a class="btn sec" href="#/k/list/${l.id}">Все страницы</a></div>
+      <div class="btns"><a class="btn sec" href="#/k/map">◎ Карта связей</a><a class="btn sec" href="#/k/t/${l.id}">Тест</a></div></div>`;
+  });
+  const due = kDue().length, all = Object.keys(k.cd).length;
+  h += `<div class="card"><h2>Карточки для повторения</h2><p class="small">Каждая прочитанная страница становится карточкой: название — вспомните главное — проверьте себя. Интервалы те же, что у билетов.</p>
+    <p class="small muted">Карточек: ${all} · пора повторить: ${due}</p><a class="btn block${due ? '' : ' sec'}" href="#/k/cards">${due ? 'Повторить ' + due : 'Пока нечего повторять'}</a></div>`;
+  app.innerHTML = h;
+}
+
+function vKLine(id) {
+  const l = KR.lines.find(x => x.id === id); if (!l) return vKHome();
+  setTitle('Обзор линии', true);
+  let h = `<div class="qhead"><h2>${esc(l.h)}</h2></div><div class="keybox"><div class="tag">Коротко</div><ul>${l.key.map(k => `<li>${kText(k)}</li>`).join('')}</ul></div>`;
+  h += `<div class="k">${kParas(l.p)}</div>`;
+  h += `<div class="btns"><a class="btn sec" href="#/k/list/${id}">Все страницы</a><a class="btn sec" href="#/k/map">◎ Карта</a><a class="btn" href="#/k/t/${id}">Тест</a></div>`;
+  app.innerHTML = h; window.scrollTo(0, 0);
+}
+
+function vKList(lid) {
+  const k = kS(); setTitle('Все страницы', true);
+  const ns = kLineNodes(lid);
+  let h = '';
+  ['p', 'w', 'i', 's', 'e'].forEach(t => {
+    const g = ns.filter(n => n.t === t); if (!g.length) return;
+    h += `<div class="card"><h2>${KT[t][2]} · ${g.length}</h2><div class="tlist">${g.map(n => `<a href="#/k/${n.id}"><span class="dot" style="background:${KT[t][1]};opacity:${k.rd[n.id] ? 1 : .35}"></span><span>${esc(n.h)}${k.rd[n.id] ? ' <span class="small" style="color:var(--ok)">✓</span>' : ''}<br><span class="small muted">${esc(n.y || '')}${n.tag ? ' · ' + esc(n.tag) : ''}</span></span></a>`).join('')}</div></div>`;
+  });
+  app.innerHTML = h;
+}
+
+/* ---------- страница узла ---------- */
+function vKNode(id) {
+  const n = KN[id]; if (!n) return vKHome();
+  const k = kS();
+  if (!k.rd[id]) { k.rd[id] = iso(today()); if (!k.cd[id]) k.cd[id] = { st: 0, due: addDays(1) }; save(); }
+  const mode = S.set.kv || 'd';
+  setTitle(KT[n.t][0], true);
+  let h = `<div class="qhead">${kChip(n.t)}<h2>${esc(n.h)}</h2><div class="small muted">${esc(n.y || '')}${n.tag ? ' · ' + esc(n.tag) : ''}</div></div>`;
+  h += `<div class="seg"><a href="javascript:void 0" data-m="s" class="${mode === 's' ? 'on' : ''}">Коротко</a><a href="javascript:void 0" data-m="d" class="${mode === 'd' ? 'on' : ''}">Подробно</a></div>`;
+  h += `<div class="keybox"><div class="tag">Главное</div><ul>${n.key.map(x => `<li>${kText(x)}</li>`).join('')}</ul></div>`;
+  h += `<div class="kgraph">${kLocalSvg(id)}</div>`;
+  if (mode === 'd') h += `<div class="k">${kParas(n.p, n.ins)}</div>`;
+  h += kLinksHtml(id);
+  if (n.q && n.q.length) h += `<div class="card small"><b>В билетах:</b> <span class="ref"><span class="qs">${n.q.map(q => `<a href="#/q/${q}">№ ${q}</a>`).join('')}</span></span></div>`;
+  if (mode === 'd') h += kSrc(n);
+  const ns = kLineNodes(n.line), i = ns.findIndex(x => x.id === id);
+  h += `<div class="pager">${i > 0 ? `<a href="#/k/${ns[i - 1].id}">‹ ${esc(kShort(ns[i - 1]))}</a>` : '<span></span>'}${i < ns.length - 1 ? `<a href="#/k/${ns[i + 1].id}">${esc(kShort(ns[i + 1]))} ›</a>` : '<span></span>'}</div>`;
+  h += `<p class="small muted" style="text-align:center">Порядок «назад/вперёд» — по времени</p>`;
+  app.innerHTML = h; window.scrollTo(0, 0);
+  app.querySelectorAll('[data-m]').forEach(a => a.onclick = () => { S.set.kv = a.dataset.m; save(); vKNode(id); });
+}
+function kLinksHtml(id) {
+  const adj = KADJ[id] || []; if (!adj.length) return '';
+  const groups = {};
+  adj.forEach(e => { const key = e.r + (e.r === 'rel' ? '' : e.d); (groups[key] = groups[key] || []).push(e); });
+  const order = ['infl-1', 'infl1', 'crit-1', 'crit1', 'auth1', 'auth-1', 'dev1', 'dev-1', 'part1', 'part-1', 'rel'];
+  let h = '<div class="card links"><h2>Связи</h2>';
+  order.forEach(key => {
+    const g = groups[key]; if (!g) return;
+    const r = KREL[g[0].r], lbl = key === 'rel' ? 'Связано с' : g[0].d === 1 ? r[0][0].toUpperCase() + r[0].slice(1) : r[1][0].toUpperCase() + r[1].slice(1);
+    h += `<div class="lg"><span class="lr" style="color:${r[2]}">${lbl}:</span> ${g.map(e => `<a class="xref" href="#/k/${e.id}">${esc(kShort(KN[e.id]))}</a>`).join(', ')}</div>`;
+  });
+  return h + '</div>';
+}
+function kLocalSvg(id) {
+  const n = KN[id], adj = (KADJ[id] || []).slice(0, 18);
+  const W = 360, H = 270, cx = W / 2, cy = H / 2, R = adj.length > 10 ? 112 : 100;
+  adj.sort((a, b) => KN[a.id].yr - KN[b.id].yr);
+  let lines = '', dots = '';
+  adj.forEach((e, i) => {
+    const a = -Math.PI / 2 + 2 * Math.PI * i / adj.length, x = cx + R * Math.cos(a) * 1.25, y = cy + R * Math.sin(a) * .95;
+    const m = KN[e.id], col = KREL[e.r][2];
+    lines += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col}" stroke-width="1.4" ${e.r === 'crit' ? 'stroke-dasharray="4 3"' : ''} opacity=".7"/>`;
+    const anchor = Math.abs(x - cx) < 20 ? 'middle' : x > cx ? 'start' : 'end', dx = anchor === 'middle' ? 0 : anchor === 'start' ? 8 : -8, dy = anchor === 'middle' ? (y < cy ? -9 : 15) : 4;
+    dots += `<a href="#/k/${e.id}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" fill="${KT[m.t][1]}"/><text x="${(x + dx).toFixed(1)}" y="${(y + dy).toFixed(1)}" text-anchor="${anchor}" class="gl">${esc(kShort(m))}</text></a>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Связи страницы">${lines}${dots}<circle cx="${cx}" cy="${cy}" r="10" fill="${KT[n.t][1]}" stroke="#fff" stroke-width="2"/><text x="${cx}" y="${cy + 24}" text-anchor="middle" class="gl gc">${esc(kShort(n))}</text></svg>
+    <div class="glegend">${['infl', 'crit', 'auth', 'dev', 'part'].filter(r => adj.some(e => e.r === r)).map(r => `<span><i style="background:${KREL[r][2]}"></i>${{ infl: 'влияние', crit: 'критика', auth: 'автор — книга', dev: 'идея', part: 'школа, событие' }[r]}</span>`).join('')}</div>`;
+}
+
+/* ---------- общая карта ---------- */
+const KKNOTS = [[-400, 0], [1600, 40], [1800, 90], [1900, 230], [1950, 420], [2010, 640]];
+function kX(yr) { for (let i = 1; i < KKNOTS.length; i++) { const [a, xa] = KKNOTS[i - 1], [b, xb] = KKNOTS[i]; if (yr <= b) return xa + (xb - xa) * (Math.max(yr, a) - a) / (b - a); } return 640; }
+let KMAP = null;
+function vKMap() {
+  setTitle('Карта связей', true);
+  const SC = 1.7;
+  const ns = KR.nodes, P = {};
+  ns.forEach(n => P[n.id] = [n.x * SC, n.yy * SC]);
+  const maxY = Math.max(...ns.map(n => P[n.id][1])) + 40, maxX = Math.max(...ns.map(n => P[n.id][0])) + 160;
+  const f = S.set.kmf || { p: 1, w: 1, i: 1, s: 1, e: 1 };
+  app.innerHTML = `<div class="mapbar">${Object.keys(KT).map(t => `<button class="fchip${f[t] ? ' on' : ''}" data-t="${t}"><i style="background:${KT[t][1]}"></i>${KT[t][2].split(' ')[0]}</button>`).join('')}</div>
+    <div class="mapwrap" id="mw"><svg id="msv"></svg>
+      <div class="mapctl"><button id="zi">+</button><button id="zo">−</button><button id="zf" title="Вся карта">⤢</button><button id="zc" title="К 1950-м">◎</button></div></div>
+    <div class="sheet hide" id="sh"></div>
+    <p class="small muted" style="margin:6px 2px">По горизонтали — время. Двигайте карту пальцем, сводите и разводите двумя пальцами. Нажмите на точку, чтобы увидеть её связи.</p>`;
+  const svg = $('#msv');
+  const ticks = [-400, 1600, 1700, 1800, 1850, 1900, 1925, 1950, 1975, 2000];
+  let g = ticks.map(t => { const x = (kX(t) + 30) * SC; return `<line x1="${x}" y1="0" x2="${x}" y2="${maxY}" class="tick"/><text x="${x + 3}" y="14" class="tkl">${t < 0 ? (-t) + ' до н. э.' : t}</text>`; }).join('');
+  const vis = n => f[n.t];
+  KR.edges.forEach(([a, b, r]) => {
+    if (!vis(KN[a]) || !vis(KN[b])) return;
+    g += `<line data-a="${a}" data-b="${b}" x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="${KREL[r][2]}" class="me${r === 'crit' ? ' dash' : ''}"/>`;
+  });
+  ns.forEach(n => {
+    if (!vis(n)) return;
+    const [x, y] = P[n.id];
+    g += `<g class="mn" data-id="${n.id}"><circle cx="${x}" cy="${y}" r="${n.t === 'p' ? 7 : 5.5}" fill="${KT[n.t][1]}"/><text x="${x + 9}" y="${y + 4}" class="ml${n.t === 'p' || n.t === 's' || n.t === 'e' ? ' big' : ''}">${esc(kShort(n))}</text></g>`;
+  });
+  svg.innerHTML = g;
+  const wrap = $('#mw'), rect = () => wrap.getBoundingClientRect();
+  const vb = { x: 0, y: 0, w: maxX, h: maxY };
+  const apply = () => { svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); svg.classList.toggle('far', vb.h > 900); };
+  const fit = () => {
+    const r = rect(); vb.h = Math.min(maxY, 600); vb.w = vb.h * r.width / r.height;
+    const mid = ns.filter(n => n.yr >= 1930 && n.yr <= 1990).map(n => P[n.id][1]).sort((a, b) => a - b);
+    vb.x = (kX(1950) + 30) * SC - vb.w / 2; vb.y = Math.max(0, (mid[mid.length >> 1] || maxY / 2) - vb.h / 2); apply();
+  };
+  const all = () => { const r = rect(); const s = Math.max(maxX / r.width, maxY / r.height); vb.w = r.width * s; vb.h = r.height * s; vb.x = 0; vb.y = 0; apply(); };
+  const zoom = (k, px, py) => { const r = rect(); px = px == null ? r.width / 2 : px; py = py == null ? r.height / 2 : py; const mx = vb.x + vb.w * px / r.width, my = vb.y + vb.h * py / r.height; vb.w *= k; vb.h *= k; vb.x = mx - vb.w * px / r.width; vb.y = my - vb.h * py / r.height; apply(); };
+  KMAP && KMAP.saved ? (Object.assign(vb, KMAP.saved), apply()) : fit();
+  KMAP = { vb, P, apply, rect };
+  $('#zi').onclick = () => zoom(.7); $('#zo').onclick = () => zoom(1 / .7); $('#zf').onclick = all; $('#zc').onclick = fit;
+  wrap.addEventListener('wheel', e => { e.preventDefault(); const r = rect(); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  const pts = new Map(); let moved = 0, pinch = null;
+  wrap.addEventListener('pointerdown', e => { if (e.target.closest('.mapctl')) return; wrap.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+  wrap.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId), r = rect();
+    if (pts.size === 1) { const dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy); vb.x -= dx * vb.w / r.width; vb.y -= dy * vb.h / r.height; apply(); }
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); zoom(pinch / d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); pinch = d; moved = 99; }
+  });
+  const up = e => {
+    const was = pts.size; pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+    if (was === 1 && moved < 8) { const el = document.elementFromPoint(e.clientX, e.clientY); const nd = el && el.closest('.mn'); kSelect(nd ? nd.dataset.id : null); }
+    KMAP.saved = Object.assign({}, vb);
+  };
+  wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = null; });
+  app.querySelectorAll('.fchip').forEach(b => b.onclick = () => { f[b.dataset.t] = f[b.dataset.t] ? 0 : 1; S.set.kmf = f; save(); KMAP.saved = Object.assign({}, vb); vKMap(); });
+}
+function kSelect(id) {
+  const svg = $('#msv'), sh = $('#sh'); if (!svg) return;
+  svg.classList.toggle('sel', !!id);
+  svg.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
+  if (!id) { sh.classList.add('hide'); return; }
+  const nb = new Set([id]); (KADJ[id] || []).forEach(e => nb.add(e.id));
+  svg.querySelectorAll('.mn').forEach(g => { if (nb.has(g.dataset.id)) g.classList.add('on'); });
+  svg.querySelectorAll('.me').forEach(l => { if (l.dataset.a === id || l.dataset.b === id) l.classList.add('on'); });
+  if (KMAP && KMAP.P) {
+    const pts = [...nb].map(x => KMAP.P[x]).filter(Boolean), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+    const r = KMAP.rect(), vb = KMAP.vb, bw = Math.max(...xs) - Math.min(...xs) + 140, bh = Math.max(...ys) - Math.min(...ys) + 60;
+    const k = Math.max(bw / r.width, bh / (r.height * .55), .9); vb.w = r.width * k; vb.h = r.height * k;
+    vb.x = Math.min(...xs) - 30 - (vb.w - bw) / 2; vb.y = Math.min(...ys) - 30; KMAP.apply(); KMAP.saved = Object.assign({}, vb);
+  }
+  const n = KN[id];
+  sh.innerHTML = `${kChip(n.t)} <b>${esc(n.h)}</b><div class="small muted">${esc(n.y || '')}${n.tag ? ' · ' + esc(n.tag) : ''}</div><div class="small" style="margin-top:6px">${kText(n.key[0])}</div><div class="btns"><a class="btn" href="#/k/${id}">Открыть страницу</a><button class="btn ghost" id="shx">Закрыть</button></div>`;
+  sh.classList.remove('hide'); $('#shx').onclick = () => kSelect(null);
+}
+
+/* ---------- карточки ---------- */
+function vKCards() {
+  setTitle('Карточки', true);
+  const k = kS(); const q = shuffle(kDue()); let i = 0, good = 0;
+  if (!q.length) { app.innerHTML = `<div class="card"><h2>Сегодня повторять нечего</h2><p>Карточки появляются, когда вы открываете страницы «Кругозора». Первое повторение — на следующий день.</p><a class="btn block" href="#/k">К «Кругозору»</a></div>`; return; }
+  const show = () => {
+    if (i >= q.length) { app.innerHTML = `<div class="card" style="text-align:center"><div class="timer">${good}/${q.length}</div><p>Повторение закончено.</p><a class="btn block" href="#/k">К «Кругозору»</a></div>`; return; }
+    const n = KN[q[i]];
+    app.innerHTML = `<div class="prog">${q.map((_, j) => `<i class="${j < i ? 'd' : j === i ? 'c' : ''}"></i>`).join('')}</div>
+      <div class="card flash">${kChip(n.t)}<h2 style="font-size:22px;margin:8px 0 4px">${esc(n.h)}</h2><div class="small muted">${esc(n.y || '')}</div>
+      <p class="small" style="margin-top:14px">Вспомните главное: кто это или что это, с кем связано, почему важно.</p>
+      <div id="ans"></div><button class="btn block" id="sh">Показать главное</button></div>`;
+    $('#sh').onclick = () => {
+      $('#ans').innerHTML = `<div class="keybox"><ul>${n.key.map(x => `<li>${kText(x)}</li>`).join('')}</ul></div><a class="small" href="#/k/${n.id}">Открыть страницу целиком</a>
+        <div class="grade"><button class="g0" data-g="0">Не вспомнил</button><button class="g1" data-g="1">С трудом</button><button class="g2" data-g="2">Помню</button></div>`;
+      $('#sh').remove();
+      app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+        const g = +b.dataset.g, c = k.cd[n.id] || (k.cd[n.id] = { st: 0 });
+        if (g === 0) { c.st = 0; c.due = addDays(1); } else if (g === 1) c.due = addDays(IV[c.st]); else { c.st = Math.min(c.st + 1, IV.length - 1); c.due = addDays(IV[c.st]); good++; }
+        save(); i++; show();
+      });
+    };
+    window.scrollTo(0, 0);
+  };
+  show();
+}
+
+/* ---------- тесты (общие для «Кругозора» и «Логики») ---------- */
+function kTestScreen(title, items, key, store, back) {
+  setTitle(title, true);
+  const lv = S.set['tl_' + key] || 0;
+  const cnt = l => items.filter(x => !l || x.lv === l).length;
+  const best = l => store[key + ':' + l];
+  app.innerHTML = `<div class="card"><h2>Уровень</h2><div class="lvl">${[[1, 'Разминка'], [2, 'Подумать'], [3, 'Сложно'], [0, 'Вперемешку']].map(([l, t]) => `<button class="opt${lv === l ? ' sel' : ''}" data-l="${l}"><b>${t}</b> <span class="small muted">· ${cnt(l)} заданий${best(l) != null ? ' · лучший результат ' + best(l) + '%' : ''}</span></button>`).join('')}</div>
+    <button class="btn block" id="go">Начать (до 10 заданий)</button></div><div id="tm"></div>`;
+  app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.set['tl_' + key] = +b.dataset.l; save(); kTestScreen(title, items, key, store, back); });
+  $('#go').onclick = () => {
+    const pool = shuffle(items.filter(x => !lv || x.lv === lv)).slice(0, 10);
+    app.innerHTML = '<div id="tm"></div>';
+    runItems(pool, $('#tm'), pct => {
+      store[key + ':' + lv] = Math.max(store[key + ':' + lv] || 0, pct); save();
+      $('#tm').innerHTML = `<div class="card" style="text-align:center"><div class="timer" style="font-size:52px">${pct}%</div><p>${pct >= 70 ? 'Хороший результат.' : 'Стоит перечитать страницы, к которым ведут ссылки в заданиях.'}</p>
+        <div class="btns"><a class="btn sec" href="${back}">Назад</a><button class="btn" id="again">Ещё раз</button></div></div>`;
+      $('#again').onclick = () => kTestScreen(title, items, key, store, back);
+    });
+  };
+}
+
+/* ---------- связь с билетами и поиском ---------- */
+function kRelatedHtml(n) {
+  const ns = KR.nodes.filter(x => x.q && x.q.includes(n)); if (!ns.length) return '';
+  return `<div class="card small"><b>Подробнее в «Кругозоре»:</b> ${ns.map(x => `<a class="xref" href="#/k/${x.id}">${esc(kShort(x))}</a>`).join(' · ')}</div>`;
+}
+function kSearch(term, hl) {
+  const out = [];
+  KR.nodes.forEach(n => {
+    const t = [n.h, n.tag || '', n.key.join(' '), n.p.join(' ')].join(' ');
+    const p = t.toLowerCase().indexOf(term); if (p < 0) return;
+    const frag = (p > 60 ? '…' : '') + t.slice(Math.max(0, p - 60), p + 110).replace(/\[\[[\w-]+\|?([^\]]*)\]\]/g, '$1') + '…';
+    out.push(`<div class="it"><a href="#/k/${n.id}" class="h" style="text-decoration:none">${kChip(n.t)} ${hl(n.h)}</a><div class="small">${hl(frag)}</div></div>`);
+  });
+  KR.logic.ch.forEach(c => {
+    const t = [c.h, c.key.join(' '), c.p.join(' ')].join(' '); const p = t.toLowerCase().indexOf(term); if (p < 0) return;
+    out.push(`<div class="it"><a href="#/l/${c.id}" class="h" style="text-decoration:none"><span class="tchip" style="background:var(--accent2)">Логика</span> ${hl(c.h)}</a></div>`);
+  });
+  return out;
+}
+function kHomeCard() {
+  const d = KR.nodes.length ? kDue().length : 0;
+  return `<div class="card"><h2>Кругозор и логика</h2><p class="small">${d ? `Карточек «Кругозора» пора повторить: <b>${d}</b>.` : 'Подробное чтение по линиям идей и тренажёры по логике.'}</p><div class="btns"><a class="btn sec" href="${d ? '#/k/cards' : '#/k'}">${d ? 'Повторить' : '◎ Кругозор'}</a><a class="btn sec" href="#/l">∴ Логика</a></div></div>`;
+}
+
+/* =================== ЛОГИКА =================== */
+const LTR = {
+  tt: ['Таблицы истинности', 'Заполните последний столбец таблицы для случайной формулы', 'l-prop'],
+  syl: ['Силлогизмы', 'Следует ли заключение? Какое правило нарушено?', 'l-syllogism'],
+  sq: ['Логический квадрат', 'Истинно, ложно или неопределённо?', 'l-judgment'],
+  arg: ['Правильно ли рассуждение?', 'Modus ponens, modus tollens и типичные ошибки', 'l-prop']
+};
+function vLHome() {
+  setTitle('Логика'); const L = lS();
+  const rd = KR.logic.ch.filter(c => L.rd[c.id]).length;
+  let h = `<div class="card small">Классическая логика с нуля: главы читаются по порядку, тренажёры сами составляют задания и проверяют ответ — их можно решать бесконечно.</div>`;
+  h += `<div class="card"><h2>Главы · прочитано ${rd} из ${KR.logic.ch.length}</h2><div class="tlist">${KR.logic.ch.map((c, i) => `<a href="#/l/${c.id}"><span class="num${L.rd[c.id] ? ' l2' : ''}">${i + 1}</span><span>${esc(c.h)}</span></a>`).join('')}</div></div>`;
+  h += `<div class="card"><h2>Тренажёры</h2><div class="tlist">${Object.keys(LTR).map(k => { const x = L.x[k]; return `<a href="#/l/x/${k}"><span class="num">∴</span><span>${LTR[k][0]}<br><span class="small muted">${LTR[k][1]}${x ? ` · решено ${x.n}, верно ${x.ok}` : ''}</span></span></a>`; }).join('')}</div></div>`;
+  h += `<a class="btn block" href="#/l/t">Тест по логике (${KR.logic.tests.length} заданий)</a>`;
+  app.innerHTML = h;
+}
+function vLChapter(id) {
+  const c = LN[id]; if (!c) return vLHome();
+  const L = lS(); if (!L.rd[id]) { L.rd[id] = iso(today()); save(); }
+  setTitle('Логика · глава ' + (c.ord + 1), true);
+  let h = `<div class="qhead"><h2>${esc(c.h)}</h2></div><div class="keybox"><div class="tag">Коротко</div><ul>${c.key.map(x => `<li>${kText(x)}</li>`).join('')}</ul></div>`;
+  h += `<div class="k">${kParas(c.p, c.ins)}</div>`;
+  const tr = Object.keys(LTR).filter(k => LTR[k][2] === id || (id === 'l-immediate' && k === 'sq'));
+  if (tr.length) h += `<div class="btns">${tr.map(k => `<a class="btn" href="#/l/x/${k}">∴ ${LTR[k][0]}</a>`).join('')}</div>`;
+  h += kSrc(c);
+  const ch = KR.logic.ch, i = c.ord;
+  h += `<div class="pager">${i > 0 ? `<a href="#/l/${ch[i - 1].id}">‹ ${esc(ch[i - 1].h)}</a>` : '<span></span>'}${i < ch.length - 1 ? `<a href="#/l/${ch[i + 1].id}">${esc(ch[i + 1].h)} ›</a>` : '<span></span>'}</div>`;
+  app.innerHTML = h; window.scrollTo(0, 0);
+}
+function lScore(kind, ok) { const L = lS(); const x = L.x[kind] || (L.x[kind] = { n: 0, ok: 0 }); x.n++; if (ok) x.ok++; save(); return x; }
+function lHead(kind, extra) { const x = lS().x[kind]; return `<div class="row2" style="margin:6px 0 10px"><span class="small muted">${x ? `Решено: ${x.n} · верно: ${x.ok}` : 'Первое задание'}</span><a class="small" href="#/l/${LTR[kind][2]}">Теория</a></div>${extra || ''}`; }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+/* --- таблицы истинности --- */
+const OPS = { '∧': (a, b) => a && b, '∨': (a, b) => a || b, '→': (a, b) => !a || b, '↔': (a, b) => a === b };
+function ttGen(vars) {
+  for (let t = 0; t < 200; t++) {
+    const g = d => {
+      if (d <= 0 || (d < 2 && Math.random() < .3)) return Math.random() < .2 ? { o: '¬', a: { v: pick(vars) } } : { v: pick(vars) };
+      if (Math.random() < .15) return { o: '¬', a: g(d - 1) };
+      return { o: pick(['∧', '∨', '→', '→', '↔']), a: g(d - 1), b: g(d - 1) };
+    };
+    const f = g(vars.length === 2 ? 2 : 3);
+    const str = ttStr(f, true), used = new Set(str.match(/[pqr]/g));
+    if (used.size === vars.length && str.length >= 7 && str.length <= 34 && !str.includes('¬¬') && ttNice(f)) return f;
+  }
+  return { o: '→', a: { v: 'p' }, b: { v: 'q' } };
+}
+function ttNice(f) { if (f.v) return true; if (f.o === '¬') return ttNice(f.a); const a = ttStr(f.a), b = ttStr(f.b); if (a === b || a === '¬' + b || b === '¬' + a) return false; return ttNice(f.a) && ttNice(f.b); }
+function ttStr(f, top) { if (f.v) return f.v; if (f.o === '¬') return '¬' + ttStr(f.a); const s = ttStr(f.a) + ' ' + f.o + ' ' + ttStr(f.b); return top ? s : '(' + s + ')'; }
+function ttEval(f, e) { if (f.v) return e[f.v]; if (f.o === '¬') return !ttEval(f.a, e); return OPS[f.o](ttEval(f.a, e), ttEval(f.b, e)); }
+function vLTT() {
+  const vn = S.set.ttv || 2, vars = ['p', 'q', 'r'].slice(0, vn);
+  const f = ttGen(vars), rows = [];
+  for (let i = 0; i < (1 << vn); i++) { const e = {}; vars.forEach((v, k) => e[v] = !((i >> (vn - 1 - k)) & 1)); rows.push(e); }
+  const ans = rows.map(() => null);
+  setTitle('Таблицы истинности', true);
+  const draw = (done) => {
+    const right = rows.map(e => ttEval(f, e));
+    let h = lHead('tt', `<div class="seg" style="position:static"><a href="javascript:void 0" data-v="2" class="${vn === 2 ? 'on' : ''}">p, q</a><a href="javascript:void 0" data-v="3" class="${vn === 3 ? 'on' : ''}">p, q, r</a></div>`);
+    h += `<p style="font-weight:600;margin:12px 0 6px">Заполните последний столбец. Нажимайте на клетку: И → Л.</p><div class="formula">${esc(ttStr(f, true))}</div>`;
+    h += `<table class="tt"><tr>${vars.map(v => `<th>${v}</th>`).join('')}<th>результат</th></tr>${rows.map((e, i) => `<tr>${vars.map(v => `<td>${e[v] ? 'И' : 'Л'}</td>`).join('')}<td class="cell${done ? (ans[i] === right[i] ? ' right' : ' wrong') : ''}" data-i="${i}">${ans[i] == null ? '?' : ans[i] ? 'И' : 'Л'}${done && ans[i] !== right[i] ? ` <span class="small">(${right[i] ? 'И' : 'Л'})</span>` : ''}</td></tr>`).join('')}</table>`;
+    if (!done) h += `<button class="btn block" id="chk" ${ans.includes(null) ? 'disabled style="opacity:.5"' : ''}>Проверить</button>`;
+    else {
+      const ok = ans.every((a, i) => a === right[i]), kind = right.every(Boolean) ? 'тавтология — истинна при любых значениях' : right.every(x => !x) ? 'противоречие — ложна при любых значениях' : 'выполнимая формула — истинна при одних значениях и ложна при других';
+      h += `<div class="fb ${ok ? 'ok' : 'no'}"><b>${ok ? 'Верно.' : 'Есть ошибки — правильные значения в скобках.'}</b> Эта формула — ${kind}. Напоминание: импликация ложна только при «И → Л».</div><button class="btn block" id="nx">Следующая формула</button>`;
+    }
+    app.innerHTML = h;
+    app.querySelectorAll('[data-v]').forEach(a => a.onclick = () => { S.set.ttv = +a.dataset.v; save(); vLTT(); });
+    if (!done) {
+      app.querySelectorAll('.cell').forEach(c => c.onclick = () => { const i = +c.dataset.i; ans[i] = ans[i] === null ? true : !ans[i]; draw(false); });
+      const b = $('#chk'); if (b && !ans.includes(null)) b.onclick = () => { lScore('tt', ans.every((a, i) => a === right[i])); draw(true); };
+    } else $('#nx').onclick = vLTT;
+  };
+  draw(false);
+}
+
+/* --- силлогизмы --- */
+const SYL_FIG = { 1: [['M', 'P'], ['S', 'M']], 2: [['P', 'M'], ['S', 'M']], 3: [['M', 'P'], ['M', 'S']], 4: [['P', 'M'], ['M', 'S']] };
+const SYL_NAMES = { '1AAA': 'Barbara', '1EAE': 'Celarent', '1AII': 'Darii', '1EIO': 'Ferio', '1AAI': 'Barbari', '1EAO': 'Celaront', '2EAE': 'Cesare', '2AEE': 'Camestres', '2EIO': 'Festino', '2AOO': 'Baroco', '2EAO': 'Cesaro', '2AEO': 'Camestrop', '3AAI': 'Darapti', '3IAI': 'Disamis', '3AII': 'Datisi', '3EAO': 'Felapton', '3OAO': 'Bocardo', '3EIO': 'Ferison', '4AAI': 'Bramantip', '4AEE': 'Camenes', '4IAI': 'Dimaris', '4EAO': 'Fesapo', '4EIO': 'Fresison', '4AEO': 'Camenop' };
+const SYL_RULES = [
+  'Средний термин не распределён ни в одной посылке',
+  'Термин распределён в заключении, но не распределён в посылке',
+  'Обе посылки отрицательные — заключение не следует',
+  'Одна посылка отрицательная, а заключение утвердительное',
+  'Обе посылки утвердительные, а заключение отрицательное',
+  'Обе посылки частные — заключение не следует',
+  'Одна посылка частная, а заключение общее'
+];
+const distS = t => t === 'A' || t === 'E', distP = t => t === 'E' || t === 'O', neg = t => t === 'E' || t === 'O', part = t => t === 'I' || t === 'O';
+function sylRules(fig, m) {
+  const [M1, M2] = SYL_FIG[fig], [a, b, c] = m, v = [];
+  const d = (t, prem, term) => (prem[0] === term && distS(t)) || (prem[1] === term && distP(t));
+  if (!d(a, M1, 'M') && !d(b, M2, 'M')) v.push(0);
+  if ((distS(c) && !d(b, M2, 'S')) || (distP(c) && !d(a, M1, 'P'))) v.push(1);
+  if (neg(a) && neg(b)) v.push(2);
+  else if ((neg(a) || neg(b)) && !neg(c)) v.push(3);
+  if (!neg(a) && !neg(b) && neg(c)) v.push(4);
+  if (part(a) && part(b)) v.push(5);
+  else if ((part(a) || part(b)) && !part(c)) v.push(6);
+  return v;
+}
+function sylValidBrute(fig, m) {
+  const [M1, M2] = SYL_FIG[fig], bit = { S: 1, M: 2, P: 4 };
+  const tru = (t, x, y, reg) => {
+    const has = f => reg.some(r => f(r));
+    if (t === 'A') return !has(r => (r & bit[x]) && !(r & bit[y]));
+    if (t === 'E') return !has(r => (r & bit[x]) && (r & bit[y]));
+    if (t === 'I') return has(r => (r & bit[x]) && (r & bit[y]));
+    return has(r => (r & bit[x]) && !(r & bit[y]));
+  };
+  for (let mask = 0; mask < 256; mask++) {
+    const reg = []; for (let r = 0; r < 8; r++) if (mask & (1 << r)) reg.push(r);
+    if (!['S', 'M', 'P'].every(x => reg.some(r => r & bit[x]))) continue;
+    if (tru(m[0], M1[0], M1[1], reg) && tru(m[1], M2[0], M2[1], reg) && !tru(m[2], 'S', 'P', reg)) return false;
+  }
+  return true;
+}
+const SYL_FAKE = [['глоки', 'глоками'], ['тирны', 'тирнами'], ['бранды', 'брандами'], ['смурки', 'смурками'], ['фрины', 'фринами'], ['зурки', 'зурками'], ['ловры', 'ловрами'], ['кваны', 'кванами'], ['дромы', 'дромами'], ['пельты', 'пельтами']];
+const SYL_REAL = [['поэты', 'поэтами'], ['люди', 'людьми'], ['философы', 'философами'], ['учёные', 'учёными'], ['лингвисты', 'лингвистами'], ['птицы', 'птицами'], ['животные', 'животными'], ['рыбы', 'рыбами'], ['металлы', 'металлами'], ['проводники', 'проводниками'], ['сонеты', 'сонетами'], ['стихотворения', 'стихотворениями'], ['романы', 'романами'], ['студенты', 'студентами'], ['музыканты', 'музыкантами']];
+function sylSent(t, X, Y) { return t === 'A' ? `Все ${X[0]} являются ${Y[1]}` : t === 'E' ? `Никакие ${X[0]} не являются ${Y[1]}` : t === 'I' ? `Некоторые ${X[0]} являются ${Y[1]}` : `Некоторые ${X[0]} не являются ${Y[1]}`; }
+function vLSyl() {
+  const mode = S.set.sylm || 1;
+  const valid = []; [1, 2, 3, 4].forEach(f => 'AEIO'.split('').forEach(a => 'AEIO'.split('').forEach(b => 'AEIO'.split('').forEach(c => { if (!sylRules(f, a + b + c).length) valid.push([f, a + b + c]); }))));
+  let fig, m;
+  if (Math.random() < .5) [fig, m] = pick(valid);
+  else { do { fig = 1 + Math.floor(Math.random() * 4); m = [0, 0, 0].map(() => pick('AEIO'.split(''))).join(''); } while (!sylRules(fig, m).length || (mode < 3 && Math.random() < .3 && sylRules(fig, m).length > 2)); }
+  const pool = shuffle(mode === 1 ? SYL_FAKE : SYL_REAL), T = { S: pool[0], M: pool[1], P: pool[2] };
+  const [M1, M2] = SYL_FIG[fig], viol = sylRules(fig, m), ok = !viol.length;
+  const lines = [sylSent(m[0], T[M1[0]], T[M1[1]]), sylSent(m[1], T[M2[0]], T[M2[1]]), sylSent(m[2], T.S, T.P)];
+  setTitle('Силлогизмы', true);
+  let h = lHead('syl', `<div class="seg" style="position:static">${[[1, 'Условные слова'], [2, 'Настоящие'], [3, '+ правило']].map(([k, t]) => `<a href="javascript:void 0" data-sm="${k}" class="${mode === k ? 'on' : ''}">${t}</a>`).join('')}</div>`);
+  h += `<div class="syl"><p>${esc(lines[0])}.</p><p>${esc(lines[1])}.</p><p class="concl">Следовательно, ${esc(lines[2][0].toLowerCase() + lines[2].slice(1))}.</p></div>
+    <p style="font-weight:600">Следует ли заключение из посылок?</p><div class="btns"><button class="btn" data-a="1">Да, следует</button><button class="btn sec" data-a="0">Нет</button></div><div id="fbx"></div>`;
+  app.innerHTML = h;
+  app.querySelectorAll('[data-sm]').forEach(a => a.onclick = () => { S.set.sylm = +a.dataset.sm; save(); vLSyl(); });
+  const info = `Фигура ${fig}, модус ${m}${SYL_NAMES[fig + m] ? ' — ' + SYL_NAMES[fig + m] : ''}.`;
+  const finish = (good, extra) => { lScore('syl', good); $('#fbx').innerHTML = `<div class="fb ${good ? 'ok' : 'no'}"><b>${good ? 'Верно.' : 'Не совсем.'}</b> ${ok ? 'Заключение следует. ' : 'Заключение не следует: ' + viol.map(v => SYL_RULES[v].toLowerCase()).join('; ') + '. '}${info}${extra || ''}${mode > 1 ? ' Обратите внимание: правильность формы не зависит от того, истинны ли утверждения по смыслу.' : ''}</div><button class="btn block" id="nx">Следующий</button>`; $('#nx').onclick = vLSyl; };
+  app.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    app.querySelectorAll('[data-a]').forEach(x => x.disabled = true);
+    const said = b.dataset.a === '1';
+    if (said !== ok) return finish(false);
+    if (ok || mode < 3) return finish(true);
+    const opts = shuffle([viol[0]].concat(shuffle([0, 1, 2, 3, 4, 5, 6].filter(x => !viol.includes(x))).slice(0, 3)));
+    $('#fbx').innerHTML = `<p style="font-weight:600;margin-top:12px">Верно, не следует. Какое правило нарушено?</p>${opts.map(o => `<button class="opt" data-r="${o}">${SYL_RULES[o]}</button>`).join('')}`;
+    app.querySelectorAll('[data-r]').forEach(x => x.onclick = () => finish(viol.includes(+x.dataset.r)));
+  });
+}
+
+/* --- логический квадрат --- */
+const SQ_NAME = { A: 'общеутвердительное', E: 'общеотрицательное', I: 'частноутвердительное', O: 'частноотрицательное' };
+function sqVal(x, v, y) {
+  if (x === y) return v;
+  const contra = { A: 'O', O: 'A', E: 'I', I: 'E' };
+  if (contra[x] === y) return !v;
+  const t = { 'A1': { E: false, I: true }, 'A0': {}, 'E1': { A: false, O: true }, 'E0': {}, 'I1': { E: false }, 'I0': { E: true, A: false, O: true }, 'O1': { A: false }, 'O0': { A: true, E: false, I: true } }[x + (v ? 1 : 0)];
+  if (y in t) return t[y];
+  // через противоречащее
+  return null;
+}
+function vLSq() {
+  const pool = shuffle(SYL_REAL), X = pool[0], Y = pool[1];
+  const x = pick('AEIO'.split('')), v = Math.random() < .5, y = pick('AEIO'.split('').filter(t => t !== x));
+  const r = sqVal(x, v, y);
+  setTitle('Логический квадрат', true);
+  app.innerHTML = lHead('sq') + `<div class="syl"><p>Известно: суждение «${esc(sylSent(x, X, Y))}» <b>${v ? 'истинно' : 'ложно'}</b>.</p><p class="concl">Что можно сказать о суждении «${esc(sylSent(y, X, Y))}»?</p></div>
+    <div class="btns"><button class="btn" data-a="1">Истинно</button><button class="btn" data-a="0">Ложно</button></div><button class="btn sec block" data-a="n">Неопределённо</button><div id="fbx"></div>`;
+  const rel = { AO: 'противоречие', OA: 'противоречие', EI: 'противоречие', IE: 'противоречие', AE: 'противоположность', EA: 'противоположность', IO: 'подпротивоположность', OI: 'подпротивоположность', AI: 'подчинение (общее → частное)', IA: 'подчинение (частное → общее)', EO: 'подчинение (общее → частное)', OE: 'подчинение (частное → общее)' }[x + y];
+  app.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    app.querySelectorAll('[data-a]').forEach(q => q.disabled = true);
+    const a = b.dataset.a, good = (a === 'n' && r === null) || (a === '1' && r === true) || (a === '0' && r === false);
+    lScore('sq', good);
+    $('#fbx').innerHTML = `<div class="fb ${good ? 'ok' : 'no'}"><b>${good ? 'Верно.' : 'Не совсем.'}</b> Ответ: ${r === null ? 'неопределённо' : r ? 'истинно' : 'ложно'}. Первое суждение — ${x} (${SQ_NAME[x]}), второе — ${y} (${SQ_NAME[y]}); отношение: ${rel}.</div><button class="btn block" id="nx">Следующее</button>`;
+    $('#nx').onclick = vLSq;
+  });
+}
+
+/* --- правильно ли рассуждение --- */
+const ARG_IF = [
+  ['идёт дождь', 'дождь не идёт', 'асфальт мокрый', 'асфальт не мокрый'],
+  ['число делится на 4', 'число не делится на 4', 'число чётное', 'число нечётное'],
+  ['студент сдал все экзамены', 'студент сдал не все экзамены', 'он получает стипендию', 'он не получает стипендию'],
+  ['Сократ — человек', 'Сократ не человек', 'Сократ смертен', 'Сократ бессмертен'],
+  ['металл нагревают', 'металл не нагревают', 'он расширяется', 'он не расширяется'],
+  ['теория верна', 'теория неверна', 'предсказание сбудется', 'предсказание не сбудется'],
+  ['стихотворение — классический сонет', 'стихотворение — не классический сонет', 'в нём четырнадцать строк', 'в нём не четырнадцать строк'],
+  ['гипотеза научная', 'гипотеза ненаучная', 'её можно опровергнуть опытом', 'её нельзя опровергнуть опытом'],
+  ['слово стоит в начале предложения', 'слово стоит не в начале предложения', 'оно пишется с прописной буквы', 'оно пишется со строчной буквы']
+];
+const ARG_OR = [
+  ['он поедет поездом', 'он не поедет поездом', 'он полетит самолётом', 'он не полетит самолётом'],
+  ['ошибка в данных', 'ошибки в данных нет', 'ошибка в программе', 'ошибки в программе нет'],
+  ['текст отредактировал автор', 'автор текст не редактировал', 'текст отредактировал редактор', 'редактор текст не редактировал']
+];
+const ARG_FORMS = {
+  MP: [1, 'Modus ponens', 'Если p, то q; p; следовательно, q.', (p, np, q) => `Если ${p}, то ${q}. ${cap(p)}. Следовательно, ${q}.`],
+  MT: [1, 'Modus tollens', 'Если p, то q; не q; следовательно, не p.', (p, np, q, nq) => `Если ${p}, то ${q}. ${cap(nq)}. Следовательно, ${np}.`],
+  AC: [0, 'Утверждение следствия (ошибка)', 'Если p, то q; q; следовательно, p. Следствие могло наступить по другой причине.', (p, np, q) => `Если ${p}, то ${q}. ${cap(q)}. Следовательно, ${p}.`],
+  DA: [0, 'Отрицание основания (ошибка)', 'Если p, то q; не p; следовательно, не q. Следствие может наступить и без этого основания.', (p, np, q, nq) => `Если ${p}, то ${q}. ${cap(np)}. Следовательно, ${nq}.`],
+  DS: [1, 'Дизъюнктивный силлогизм', 'p или q; не p; следовательно, q.', (p, np, q) => `${cap(p)} или ${q}. ${cap(np)}. Следовательно, ${q}.`],
+  AD: [0, 'Утверждение одного из членов нестрогой дизъюнкции (ошибка)', 'p или q; p; следовательно, не q. При нестрогом «или» верны могут быть оба.', (p, np, q, nq) => `${cap(p)} или ${q}. ${cap(p)}. Следовательно, ${nq}.`]
+};
+function vLArg() {
+  const k = pick(['MP', 'MT', 'AC', 'DA', 'MP', 'MT', 'AC', 'DA', 'DS', 'AD']), F = ARG_FORMS[k];
+  const pr = pick(k === 'DS' || k === 'AD' ? ARG_OR : ARG_IF);
+  const txt = F[3](...pr);
+  setTitle('Правильно ли рассуждение?', true);
+  app.innerHTML = lHead('arg') + `<div class="syl"><p>${esc(txt)}</p></div><p style="font-weight:600">Правильно ли построено рассуждение?</p>
+    <div class="btns"><button class="btn" data-a="1">Правильно</button><button class="btn sec" data-a="0">Неправильно</button></div><div id="fbx"></div>`;
+  app.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    app.querySelectorAll('[data-a]').forEach(q => q.disabled = true);
+    const good = +b.dataset.a === F[0]; lScore('arg', good);
+    const extra = pr[0] === 'теория верна' && k === 'AC' ? ' Именно так выглядит «подтверждение» теории её предсказанием — отсюда критика верификации у Поппера.' : pr[0] === 'теория верна' && k === 'MT' ? ' Это схема фальсификации по Попперу.' : '';
+    $('#fbx').innerHTML = `<div class="fb ${good ? 'ok' : 'no'}"><b>${good ? 'Верно.' : 'Не совсем.'}</b> ${F[1]}: ${F[2]}${extra}</div><button class="btn block" id="nx">Следующее</button>`;
+    $('#nx').onclick = vLArg;
+  });
+}
+
+/* ---------- маршруты ---------- */
+function kRoute(h) {
+  if (!h[0]) return vKHome();
+  if (h[0] === 'line') return vKLine(h[1]);
+  if (h[0] === 'list') return vKList(h[1] || 'yazyk');
+  if (h[0] === 'map') return vKMap();
+  if (h[0] === 'cards') return vKCards();
+  if (h[0] === 't') { const l = KR.lines.find(x => x.id === h[1]); return kTestScreen('Тест: ' + (l ? l.h.split(':')[0] : ''), KR.tests[h[1]] || [], h[1], kS().tb, '#/k'); }
+  return vKNode(h[0]);
+}
+function lRoute(h) {
+  if (!h[0]) return vLHome();
+  if (h[0] === 't') return kTestScreen('Тест по логике', KR.logic.tests, 'logika', lS().tb, '#/l');
+  if (h[0] === 'x') return ({ tt: vLTT, syl: vLSyl, sq: vLSq, arg: vLArg }[h[1]] || vLHome)();
+  return vLChapter(h[0]);
+}

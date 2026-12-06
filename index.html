@@ -124,6 +124,44 @@ mark{background:#ffe9a8;border-radius:3px;padding:0 1px}
 .pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--soft);color:var(--accent);margin-right:4px}
 .pager{display:flex;justify-content:space-between;margin:18px 0 6px}
 .hide{display:none!important}
+.kh3{font-size:17px;margin:20px 0 8px;color:var(--accent)}
+.keybox{background:var(--soft);border-radius:12px;padding:10px 14px;margin:12px 0}
+.keybox .tag{font-size:12px;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.keybox ul{margin:4px 0;padding-left:20px} .keybox li{margin:5px 0}
+.tchip{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;border-radius:6px;padding:2px 7px;vertical-align:2px}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:6px}
+.kgraph{background:#fff;border:1px solid var(--line);border-radius:14px;margin:12px 0;padding:4px}
+.kgraph svg{display:block;width:100%;height:auto}
+.kgraph .gl{font-size:11px;fill:var(--ink)} .kgraph .gc{font-weight:700;font-size:12px}
+.glegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);padding:2px 8px 6px}
+.glegend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:3px;margin-right:4px}
+.links .lg{padding:5px 0;border-top:1px solid var(--line);font-size:15px} .links .lg:first-of-type{border-top:0}
+.links .lr{font-weight:700;font-size:13px}
+ul.rd{margin:6px 0 0;padding-left:20px}
+.mapbar{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.fchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 10px;font-size:13px;color:var(--muted)}
+.fchip.on{color:var(--ink);border-color:var(--accent2)} .fchip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.mapwrap{position:relative;height:calc(100vh - 230px);min-height:320px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
+.mapwrap svg{width:100%;height:100%;display:block}
+.mapctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.mapctl button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;color:var(--accent)}
+#msv .tick{stroke:#eee;stroke-width:1} #msv .tkl{font-size:11px;fill:#aaa}
+#msv .me{stroke-width:1.2;opacity:.35} #msv .me.dash{stroke-dasharray:4 3}
+#msv .ml{font-size:10px;fill:#333} #msv .ml.big{font-size:11.5px;font-weight:600}
+#msv.far .ml:not(.big){display:none}
+#msv.sel .mn{opacity:.15} #msv.sel .me{opacity:.05} #msv.sel .mn.on{opacity:1} #msv.sel .me.on{opacity:.9;stroke-width:2}
+#msv.sel .mn.on .ml{display:inline}
+.sheet{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:7;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.18);max-width:740px;margin:0 auto}
+.flash h2{font-family:"Noto Serif",Georgia,serif}
+.lvl .opt{margin:6px 0}
+.formula{font-size:22px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:6px 0 12px;font-family:"Noto Serif",Georgia,serif}
+table.tt{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin-bottom:10px}
+table.tt th,table.tt td{border:1px solid var(--line);padding:9px 4px;text-align:center;font-size:16px}
+table.tt th{background:var(--soft);color:var(--accent)}
+table.tt td.cell{font-weight:700;cursor:pointer;background:#fffdf5}
+table.tt td.right{background:var(--okbg)} table.tt td.wrong{background:var(--badbg)}
+.syl{background:var(--paper);border:1px solid var(--paperline);border-radius:8px;padding:12px 16px;margin:8px 0 14px;font-family:"Noto Serif",Georgia,serif;font-size:1.05em}
+.syl p{margin:4px 0} .syl .concl{border-top:1px solid var(--paperline);padding-top:6px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -132,11 +170,13 @@ mark{background:#ffe9a8;border-radius:3px;padding:0 1px}
 <nav class="tabs">
   <a href="#/" data-t="home"><span class="i">◉</span>Сегодня</a>
   <a href="#/map" data-t="map"><span class="i">▦</span>Билеты</a>
-  <a href="#/quick" data-t="quick"><span class="i">⚡</span>5 минут</a>
-  <a href="#/exam" data-t="exam"><span class="i">⌛</span>Экзамен</a>
+  <a href="#/k" data-t="k"><span class="i">◎</span>Кругозор</a>
+  <a href="#/l" data-t="l"><span class="i">∴</span>Логика</a>
   <a href="#/ref" data-t="ref"><span class="i">☰</span>Справочник</a>
 </nav>
 <script src="data.js"></script>
+<script src="krug-data.js"></script>
+<script src="krug.js"></script>
 <script>
 'use strict';
 const D = window.PHIL, QS = D.questions, BYN = {};
@@ -208,6 +248,15 @@ function rich(t, q) {
 const isLecture = b => b.l === 'Слайды лекции.' || /лекци|слайд/i.test(b.l + ' ' + b.t.slice(0, 140));
 
 function pageHtml(ins, i) {
+  if (ins.k === 'o') return `<div class="page tx">
+    <div class="rh"><span class="au">${esc(ins.a)}</span><span>подлинный текст</span></div>
+    <span class="kind" style="background:#e3f2e8;color:var(--ok)">Подлинный текст · общественное достояние</span>
+    <div class="small" style="font-style:italic;color:#6b5a38;margin-bottom:10px">${esc(ins.w)}</div>
+    ${ins.p.map(p => `<p>${esc(p)}</p>`).join('')}
+    ${ins.n ? `<div class="note"><b>Зачем это здесь.</b> ${esc(ins.n)}</div>` : ''}
+    ${ins.r ? `<div class="note"><b>Где прочитать.</b> ${esc(ins.r.t)}${ins.r.u ? ` — <a href="${esc(ins.r.u)}" target="_blank" rel="noopener">открыть текст</a> <span class="small">(нужен интернет)</span>` : ''}</div>` : ''}
+    <div class="foot">Слова автора приведены дословно; срок охраны авторских прав истёк</div>
+  </div>`;
   const tx = ins.k === 't';
   return `<div class="page ${tx ? 'tx' : 'pr'}">
     <div class="rh"><span class="au">${esc(ins.a)}</span><span>${tx ? 'из первоисточника' : 'положение'}</span></div>
@@ -240,6 +289,7 @@ function vHome() {
   if (fresh) h += `<div class="card"><h2>Новый билет</h2><div class="tlist"><a href="#/q/${fresh.n}"><span class="num">${fresh.n}</span><span>${esc(fresh.title)}<br><span class="small muted">прочитать конспект</span></span></a></div></div>`;
   if (!due.length && !fresh) h += `<div class="card"><h2>Все билеты пройдены</h2><p>На сегодня повторений нет. Можно потренироваться в режиме «Экзамен».</p></div>`;
   h += `<div class="btns"><a class="btn sec" href="#/quick">⚡ 5 минут</a><a class="btn sec" href="#/exam">⌛ Экзамен</a></div>`;
+  h += kHomeCard();
   app.innerHTML = h;
 }
 
@@ -283,6 +333,7 @@ function vKonspekt(n) {
   });
   if (!placed) h += put();
   if (names.length) h += `<div class="card small"><b>Имена в этом билете:</b> ${names.map(r => esc(r.h)).join(' · ')}</div>`;
+  h += kRelatedHtml(n);
   h += `<details class="src"><summary>Источники к ответу (${q.src.length})</summary><ol>${q.src.map(s => `<li>${s.u ? `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>` : esc(s.t)}</li>`).join('')}</ol><p class="small muted">Ссылки открываются только при интернете.</p></details>`;
   h += '</div>';
   h += `<a class="btn block" href="#/q/${n}/t">Перейти к тесту →</a>`;
@@ -299,7 +350,7 @@ function runItems(items, mount, onDone) {
   function fbHtml(ok, it, extra) { return `<div class="fb ${ok ? 'ok' : 'no'}"><b>${ok ? 'Верно.' : 'Не совсем.'}</b> ${extra || ''}${esc(it.e || '')}</div>`; }
   function show() {
     const it = items[i];
-    const src = it._n ? `<span class="small muted"> · билет <a href="#/q/${it._n}">№ ${it._n}</a></span>` : '';
+    const src = it._n ? `<span class="small muted"> · билет <a href="#/q/${it._n}">№ ${it._n}</a></span>` : it._k ? `<span class="small muted"> · <a href="${kHref(it._k)}">${esc(kTitle(it._k))}</a></span>` : '';
     let h = progress() + (KIND[it.t] ? `<span class="kind-chip">${KIND[it.t]}</span>` : '') + src;
     if (it.t === 'c' || it.t === 'e') {
       const opts = it.t === 'c' ? shuffle(it.o.map((t, k) => ({ t, ok: k === 0 }))) : shuffle(it.o.map((t, k) => ({ t, ok: k === it.a })));
@@ -428,7 +479,7 @@ function vOral(n) {
 
 /* ---------- 5 минут ---------- */
 function vQuick() {
-  setTitle('5 минут');
+  setTitle('5 минут', true);
   let pool = QS.filter(q => level(q.n) >= 1);
   const note = pool.length ? '' : '<p class="small muted">Пока нет прочитанных билетов — задания взяты из первых десяти.</p>';
   if (!pool.length) pool = QS.slice(0, 10);
@@ -439,7 +490,7 @@ function vQuick() {
 
 /* ---------- экзамен ---------- */
 function vExam() {
-  setTitle('Экзамен');
+  setTitle('Экзамен', true);
   app.innerHTML = `<div class="card"><h2>Пробный экзамен</h2><p class="small">Случайный билет без подсказок: время на подготовку, затем ответ вслух. Оценка каждого вопроса меняет график повторения.</p>
     <label class="small">Вопросов в билете<input type="number" id="en" min="1" max="3" value="${S.set.examN}"></label>
     <label class="small" style="display:block;margin-top:8px">Подготовка, минут<input type="number" id="ep" min="0" max="60" value="${S.set.prep}"></label>
@@ -480,7 +531,7 @@ function examAnswer(list, k, grades) {
 let refTab = 'N';
 function vRef() {
   setTitle('Справочник');
-  app.innerHTML = `<input type="search" id="sq" placeholder="Поиск по всем билетам и справочнику">
+  app.innerHTML = `<input type="search" id="sq" placeholder="Поиск по билетам, справочнику, «Кругозору» и логике">
     <div class="seg" style="position:static;margin-top:10px"><a href="javascript:void 0" data-r="N" class="${refTab === 'N' ? 'on' : ''}">Имена</a><a href="javascript:void 0" data-r="T" class="${refTab === 'T' ? 'on' : ''}">Термины</a><a href="javascript:void 0" data-r="D" class="${refTab === 'D' ? 'on' : ''}">Даты</a></div>
     <div id="rl" class="card ref"></div>`;
   const list = () => {
@@ -502,6 +553,7 @@ function search(term) {
     if (hit) { const p = hit.toLowerCase().indexOf(term); const frag = (p > 60 ? '…' : '') + hit.slice(Math.max(0, p - 60), p + 120) + '…'; out.push(`<div class="it"><a href="#/q/${q.n}" class="h" style="text-decoration:none">№ ${q.n}. ${hl(q.title)}</a><div class="small">${hl(frag)}</div></div>`); }
   });
   D.inserts.forEach(i => { const t = i.a + ' ' + i.w + ' ' + i.p.join(' '); if (t.toLowerCase().includes(term)) out.push(`<div class="it"><div class="h">${hl(i.a)} · ${esc(i.w)}</div><div class="qs">${i.q.map(n => `<a href="#/q/${n}">№ ${n}</a>`).join('')}</div></div>`); });
+  out.push(...kSearch(term, hl));
   return out.length ? out.join('') : '<p class="muted">Ничего не найдено.</p>';
 }
 
@@ -512,7 +564,7 @@ function vSettings() {
   app.innerHTML = `<div class="card"><h2>Копия прогресса</h2><p class="small">Прогресс хранится только в этом телефоне. Если очистить данные браузера или переустановить приложение, он пропадёт. Раз в неделю-две сохраняйте копию — файл можно отправить себе в Telegram.</p>
     <button class="btn block" id="ex">Сохранить копию прогресса</button>
     <label class="btn sec block" style="margin-top:8px">Восстановить из файла<input type="file" id="im" accept=".json,application/json" class="hide"></label></div>
-    <div class="card"><h2>О материале</h2><p class="small">Версия материала: ${esc(D.version)}<br>Билетов: 90 · заданий: ${QS.reduce((a, q) => a + q.tests.length, 0)} · страниц из первоисточников: ${D.inserts.length}<br>Начато билетов: ${c[1] + c[2] + c[3]}</p>
+    <div class="card"><h2>О материале</h2><p class="small">Версия материала: ${esc(D.version)}<br>Билетов: 90 · заданий: ${QS.reduce((a, q) => a + q.tests.length, 0)} · страниц из первоисточников: ${D.inserts.length}<br>Начато билетов: ${c[1] + c[2] + c[3]}<br>«Кругозор»: страниц ${KR.nodes.length}, тестов ${Object.values(KR.tests).reduce((a, t) => a + t.length, 0)} · логика: глав ${KR.logic.ch.length}, тестов ${KR.logic.tests.length} · версия ${esc(KR.version || '')}</p>
     <p class="small muted">Конспекты взяты из исправленного файла «История и философия науки 90 ответов». Фрагменты первоисточников, вышедших до 1929 года, переведены для приложения; положения авторов XX века даны пересказом.</p></div>
     <div class="card"><h2>Сбросить всё</h2><p class="small">Удалит весь прогресс по билетам. Копию лучше сохранить заранее.</p><button class="btn ghost block" id="rs" style="color:var(--bad)">Сбросить прогресс</button></div>`;
   $('#ex').onclick = async () => {
@@ -540,13 +592,15 @@ function route() {
   let t = 'home';
   if (h[0] === 'q' && BYN[+h[1]]) { const n = +h[1]; t = 'map'; h[2] === 't' ? vTest(n) : h[2] === 'o' ? vOral(n) : vKonspekt(n); }
   else if (h[0] === 'map') { t = 'map'; vMap(); }
-  else if (h[0] === 'quick') { t = 'quick'; vQuick(); }
-  else if (h[0] === 'exam') { t = 'exam'; vExam(); }
+  else if (h[0] === 'quick') { t = 'home'; vQuick(); }
+  else if (h[0] === 'exam') { t = 'home'; vExam(); }
+  else if (h[0] === 'k') { t = 'k'; kRoute(h.slice(1)); }
+  else if (h[0] === 'l') { t = 'l'; lRoute(h.slice(1)); }
   else if (h[0] === 'ref') { t = 'ref'; vRef(); }
   else if (h[0] === 'settings') { t = 'map'; vSettings(); }
   else vHome();
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === t));
-  if (h[0] !== 'q') window.scrollTo(0, 0);
+  if (h[0] !== 'q' && h[0] !== 'k' && h[0] !== 'l') window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
 route();
