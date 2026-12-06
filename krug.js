@@ -284,9 +284,13 @@ function kSearch(term, hl) {
   });
   return out;
 }
-function kHomeCard() {
-  const d = KR.nodes.length ? kDue().length : 0;
-  return `<div class="card"><h2>Кругозор и логика</h2><p class="small">${d ? `Карточек «Кругозора» пора повторить: <b>${d}</b>.` : 'Подробное чтение по линиям идей и тренажёры по логике.'}</p><div class="btns"><a class="btn sec" href="${d ? '#/k/cards' : '#/k'}">${d ? 'Повторить' : '◎ Кругозор'}</a><a class="btn sec" href="#/l">∴ Логика</a></div></div>`;
+function kHomeLines() {
+  if (!KR.lines.length) return '';
+  const k = kS(), L = lS();
+  const rows = KR.lines.map(l => { const ns = kLineNodes(l.id), rd = ns.filter(n => k.rd[n.id]).length; return `<a class="lrow" href="#/k/line/${l.id}"><span class="lt">${esc(l.h.split(':')[0])}</span><span class="bar"><i style="width:${100 * rd / ns.length}%;background:var(--accent2)"></i></span><small>${rd}/${ns.length}</small></a>`; });
+  const lr = KR.logic.ch.filter(c => L.rd[c.id]).length;
+  rows.push(`<a class="lrow" href="#/l"><span class="lt">Логика</span><span class="bar"><i style="width:${100 * lr / KR.logic.ch.length}%;background:var(--ok)"></i></span><small>${lr}/${KR.logic.ch.length}</small></a>`);
+  return `<div class="sect">Кругозор и логика</div><div class="card tasks">${rows.join('')}</div>`;
 }
 
 /* =================== ЛОГИКА =================== */

@@ -124,6 +124,20 @@ mark{background:#ffe9a8;border-radius:3px;padding:0 1px}
 .pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--soft);color:var(--accent);margin-right:4px}
 .pager{display:flex;justify-content:space-between;margin:18px 0 6px}
 .hide{display:none!important}
+.hero{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#2f3a6b,#4a5aa8);color:#fff;border-radius:18px;padding:16px 16px 16px 18px;margin:8px 0 6px;box-shadow:0 6px 18px rgba(47,58,107,.25)}
+.hero .hd{flex:1;min-width:0} .hero .wd{font-size:14px;opacity:.8} .hero .dm{font-size:24px;font-weight:700;margin:2px 0 10px}
+.hero .hl{display:flex;flex-direction:column;gap:3px;font-size:13px;opacity:.95} .hero .hl i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.ring{width:96px;height:96px;flex:none} .ring .rn{fill:#fff;font-size:20px;font-weight:700} .ring .rs{fill:#fff;opacity:.75;font-size:10px}
+.sect{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 4px 6px}
+.tasks{padding:4px 14px} .task{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.task:first-child{border-top:0} .task .tx{flex:1;min-width:0;line-height:1.35} .task small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.task .go{color:var(--muted);font-size:22px} .num.due{background:#fbe6cf;color:#a3560e} .num.ic{background:var(--soft);color:var(--accent2)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tiles a{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.tiles .ti{width:34px;height:34px;border-radius:10px;background:var(--soft);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:6px}
+.tiles small{color:var(--muted);font-size:12.5px;line-height:1.3}
+.lrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)} .lrow:first-child{border-top:0}
+.lrow .lt{flex:1;min-width:0;font-size:15px} .lrow .bar{width:70px;flex:none} .lrow small{color:var(--muted);font-size:12px;flex:none;min-width:38px;text-align:right}
 .kh3{font-size:17px;margin:20px 0 8px;color:var(--accent)}
 .keybox{background:var(--soft);border-radius:12px;padding:10px 14px;margin:12px 0}
 .keybox .tag{font-size:12px;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
@@ -276,20 +290,29 @@ function vHome() {
   const due = QS.filter(q => isDue(q.n)).sort((a, b) => S.q[a.n].due.localeCompare(S.q[b.n].due));
   const fresh = QS.find(q => !level(q.n));
   const firstTime = !Object.keys(S.q).length;
-  let h = '';
-  if (firstTime) h += `<div class="card"><h2>Как этим пользоваться</h2><p class="small">Каждый день приложение предлагает один новый билет и несколько старых, которые пора повторить. У билета три вкладки: <b>конспект</b>, <b>тест</b> и <b>ответ вслух</b>. Прогресс хранится в этом телефоне — сохраняйте копию в «Настройках» (кнопка внизу экрана «Билеты»).</p></div>`;
-  h += `<div class="card"><div class="stat"><div><b>${done}</b>начато</div><div><b>${c[2] + c[3]}</b>тест сдан</div><div><b>${c[3]}</b>уверенно</div></div>
-    <div class="bar" style="margin-top:10px"><i style="width:${c[3]/0.9}%;background:var(--l3)"></i><i style="width:${c[2]/0.9}%;background:var(--l2)"></i><i style="width:${c[1]/0.9}%;background:var(--l1)"></i></div></div>`;
-  if (due.length) {
-    h += `<div class="card"><h2>Повторить сегодня · ${due.length}</h2><div class="tlist">${due.slice(0, 4).map(q => {
-      const s = S.q[q.n], act = s.st >= 2 ? 'o' : 't';
-      return `<a href="#/q/${q.n}/${act}"><span class="num l${s.st}">${q.n}</span><span>${esc(q.title)}<br><span class="small muted">${act === 'o' ? 'ответить вслух' : 'пройти тест'}</span></span></a>`;
-    }).join('')}</div>${due.length > 4 ? `<p class="small muted">И ещё ${due.length - 4} — на экране «Билеты» они отмечены оранжевой точкой.</p>` : ''}</div>`;
-  }
-  if (fresh) h += `<div class="card"><h2>Новый билет</h2><div class="tlist"><a href="#/q/${fresh.n}"><span class="num">${fresh.n}</span><span>${esc(fresh.title)}<br><span class="small muted">прочитать конспект</span></span></a></div></div>`;
-  if (!due.length && !fresh) h += `<div class="card"><h2>Все билеты пройдены</h2><p>На сегодня повторений нет. Можно потренироваться в режиме «Экзамен».</p></div>`;
-  h += `<div class="btns"><a class="btn sec" href="#/quick">⚡ 5 минут</a><a class="btn sec" href="#/exam">⌛ Экзамен</a></div>`;
-  h += kHomeCard();
+  const d = new Date(), wd = d.toLocaleDateString('ru-RU', { weekday: 'long' }), dm = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  // кольцо прогресса: три дуги по уровням
+  const R = 34, L = 2 * Math.PI * R; let off = 0;
+  const arc = (v, col) => { const len = L * v / 90; const s = `<circle r="${R}" cx="42" cy="42" fill="none" stroke="${col}" stroke-width="9" stroke-dasharray="${len} ${L - len}" stroke-dashoffset="${-off}" transform="rotate(-90 42 42)"/>`; off += len; return s; };
+  const ring = `<svg viewBox="0 0 84 84" class="ring"><circle r="${R}" cx="42" cy="42" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="9"/>${arc(c[3], '#ffffff')}${arc(c[2], '#b9c3f0')}${arc(c[1], '#7d8bd0')}<text x="42" y="40" text-anchor="middle" class="rn">${done}</text><text x="42" y="54" text-anchor="middle" class="rs">из 90</text></svg>`;
+  let h = `<div class="hero"><div class="hd"><div class="wd">${wd[0].toUpperCase() + wd.slice(1)}</div><div class="dm">${dm}</div>
+      <div class="hl"><span><i style="background:#fff"></i>уверенно · ${c[3]}</span><span><i style="background:#b9c3f0"></i>тест сдан · ${c[2]}</span><span><i style="background:#7d8bd0"></i>прочитано · ${c[1]}</span></div></div>${ring}</div>`;
+  if (firstTime) h += `<div class="card small"><b>Как этим пользоваться.</b> Каждый день приложение предлагает один новый билет и несколько старых, которые пора повторить. У билета три вкладки: конспект, тест и ответ вслух. Прогресс хранится в этом телефоне — раз в неделю-две сохраняйте копию (экран «Билеты» → «Настройки»).</div>`;
+  // на сегодня — единый список
+  const kd = typeof kDue === 'function' ? kDue().length : 0;
+  const rows = [];
+  due.slice(0, 3).forEach(q => { const s = S.q[q.n], act = s.st >= 2 ? 'o' : 't'; rows.push(`<a class="task" href="#/q/${q.n}/${act}"><span class="num l${s.st}">${q.n}</span><span class="tx">${esc(q.title)}<small>${act === 'o' ? 'ответить вслух' : 'пройти тест'}</small></span><span class="go">›</span></a>`); });
+  if (due.length > 3) rows.push(`<a class="task" href="#/map"><span class="num due">+${due.length - 3}</span><span class="tx">Ещё билеты к повторению<small>на экране «Билеты» они с оранжевой точкой</small></span><span class="go">›</span></a>`);
+  if (fresh) rows.push(`<a class="task" href="#/q/${fresh.n}"><span class="num">${fresh.n}</span><span class="tx">${esc(fresh.title)}<small>новый билет — прочитать конспект</small></span><span class="go">›</span></a>`);
+  if (kd) rows.push(`<a class="task" href="#/k/cards"><span class="num ic">◎</span><span class="tx">Карточки «Кругозора»: ${kd}<small>вспомнить главное о людях и идеях</small></span><span class="go">›</span></a>`);
+  h += `<div class="sect">На сегодня</div><div class="card tasks">${rows.length ? rows.join('') : '<p class="muted" style="margin:4px 0">На сегодня всё сделано. Можно потренироваться в режиме «Экзамен» или почитать «Кругозор».</p>'}</div>`;
+  // быстрые действия
+  h += `<div class="sect">Потренироваться</div><div class="tiles">
+    <a href="#/quick"><span class="ti">⚡</span><b>5 минут</b><small>короткая разминка</small></a>
+    <a href="#/exam"><span class="ti">⌛</span><b>Экзамен</b><small>случайный билет и таймер</small></a>
+    <a href="#/l/x/${['tt', 'syl', 'sq', 'arg'][new Date().getDate() % 4]}"><span class="ti">∴</span><b>Логика</b><small>тренажёр дня</small></a>
+    <a href="#/k/map"><span class="ti">◎</span><b>Карта идей</b><small>кто на кого повлиял</small></a></div>`;
+  if (typeof kHomeLines === 'function') h += kHomeLines();
   app.innerHTML = h;
 }
 
