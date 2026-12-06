@@ -175,7 +175,7 @@ table.tt th{background:var(--soft);color:var(--accent)}
 table.tt td.cell{font-weight:700;cursor:pointer;background:#fffdf5}
 table.tt td.right{background:var(--okbg)} table.tt td.wrong{background:var(--badbg)}
 .syl{background:var(--paper);border:1px solid var(--paperline);border-radius:8px;padding:12px 16px;margin:8px 0 14px;font-family:"Noto Serif",Georgia,serif;font-size:1.05em}
-.syl p{margin:4px 0} .syl .concl{border-top:1px solid var(--paperline);padding-top:6px;margin-top:8px}
+.syl p{margin:4px 0} .opt.fml{font-family:"Noto Serif",Georgia,serif;font-size:17px} .syl .concl{border-top:1px solid var(--paperline);padding-top:6px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -310,7 +310,7 @@ function vHome() {
   h += `<div class="sect">Потренироваться</div><div class="tiles">
     <a href="#/quick"><span class="ti">⚡</span><b>5 минут</b><small>короткая разминка</small></a>
     <a href="#/exam"><span class="ti">⌛</span><b>Экзамен</b><small>случайный билет и таймер</small></a>
-    <a href="#/l/x/${['tt', 'syl', 'sq', 'arg'][new Date().getDate() % 4]}"><span class="ti">∴</span><b>Логика</b><small>тренажёр дня</small></a>
+    <a href="#/l/x/${['tt', 'syl', 'sq', 'arg', 'fm', 'mdl'][new Date().getDate() % 6]}"><span class="ti">∴</span><b>Логика</b><small>тренажёр дня</small></a>
     <a href="#/k/map"><span class="ti">◎</span><b>Карта идей</b><small>кто на кого повлиял</small></a></div>`;
   if (typeof kHomeLines === 'function') h += kHomeLines();
   app.innerHTML = h;

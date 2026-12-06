@@ -301,13 +301,15 @@ const LTR = {
   tt: ['Таблицы истинности', 'Заполните последний столбец таблицы для случайной формулы', 'l-prop'],
   syl: ['Силлогизмы', 'Следует ли заключение? Какое правило нарушено?', 'l-syllogism'],
   sq: ['Логический квадрат', 'Истинно, ложно или неопределённо?', 'l-judgment'],
-  arg: ['Правильно ли рассуждение?', 'Modus ponens, modus tollens и типичные ошибки', 'l-prop']
+  arg: ['Правильно ли рассуждение?', 'Modus ponens, modus tollens и типичные ошибки', 'l-prop'],
+  fm: ['Перевод на язык логики', 'Выберите формулу логики предикатов для фразы', 'l-pred-formal'],
+  mdl: ['Истинно ли в модели?', 'Маленький мир и формула: проверьте истинность', 'l-pred-sem']
 };
 function vLHome() {
   setTitle('Логика'); const L = lS();
   const rd = KR.logic.ch.filter(c => L.rd[c.id]).length;
   let h = `<div class="card small">Классическая логика с нуля: главы читаются по порядку, тренажёры сами составляют задания и проверяют ответ — их можно решать бесконечно.</div>`;
-  h += `<div class="card"><h2>Главы · прочитано ${rd} из ${KR.logic.ch.length}</h2><div class="tlist">${KR.logic.ch.map((c, i) => `<a href="#/l/${c.id}"><span class="num${L.rd[c.id] ? ' l2' : ''}">${i + 1}</span><span>${esc(c.h)}</span></a>`).join('')}</div></div>`;
+  h += `<div class="card"><h2>Главы · прочитано ${rd} из ${KR.logic.ch.length}</h2><div class="tlist">${KR.logic.ch.map((c, i) => (c.id === 'l-pred-intro' ? `<div class="sect" style="margin:14px 0 4px">Блок 2 · логика предикатов и модальная логика</div>` : '') + `<a href="#/l/${c.id}"><span class="num${L.rd[c.id] ? ' l2' : ''}">${i + 1}</span><span>${esc(c.h)}</span></a>`).join('')}</div></div>`;
   h += `<div class="card"><h2>Тренажёры</h2><div class="tlist">${Object.keys(LTR).map(k => { const x = L.x[k]; return `<a href="#/l/x/${k}"><span class="num">∴</span><span>${LTR[k][0]}<br><span class="small muted">${LTR[k][1]}${x ? ` · решено ${x.n}, верно ${x.ok}` : ''}</span></span></a>`; }).join('')}</div></div>`;
   h += `<a class="btn block" href="#/l/t">Тест по логике (${KR.logic.tests.length} заданий)</a>`;
   app.innerHTML = h;
@@ -515,6 +517,80 @@ function vLArg() {
   });
 }
 
+
+/* --- перевод на язык логики предикатов --- */
+const FM_T = [['студент', 'студенты', 'студентами'], ['поэт', 'поэты', 'поэтами'], ['отличник', 'отличники', 'отличниками'], ['лингвист', 'лингвисты', 'лингвистами'], ['философ', 'философы', 'философами'], ['музыкант', 'музыканты', 'музыкантами'], ['учёный', 'учёные', 'учёными'], ['спортсмен', 'спортсмены', 'спортсменами']];
+const FM_P = [
+  [(S, P) => `Все ${S[1]} — ${P[1]}`, '∀x(S(x) → P(x))', ['∀x(S(x) ∧ P(x))', '∃x(S(x) → P(x))', '∀x(P(x) → S(x))'], 'С квантором общности — импликация: «для всякого x, если x — S, то x — P». Вариант с ∧ утверждает, что всё на свете — и S, и P; перестановка даёт обратное утверждение.'],
+  [(S, P) => `Некоторые ${S[1]} — ${P[1]}`, '∃x(S(x) ∧ P(x))', ['∃x(S(x) → P(x))', '∀x(S(x) ∧ P(x))', '∃x S(x) ∧ ∃x P(x)'], 'С квантором существования — конъюнкция: есть предмет, который и S, и P. Вариант с → почти всегда тривиально истинен (подойдёт любой не-S); последний вариант не требует, чтобы S и P были одним и тем же предметом.'],
+  [(S, P) => `Никакие ${S[1]} не являются ${P[2]}`, '¬∃x(S(x) ∧ P(x))', ['¬∀x(S(x) → P(x))', '∃x(S(x) ∧ ¬P(x))', '∀x(¬S(x) → P(x))'], 'Нет такого предмета, который был бы и S, и P. Равносильно: ∀x(S(x) → ¬P(x)). Формулы ¬∀x(S(x) → P(x)) и ∃x(S(x) ∧ ¬P(x)) означают лишь «не все S — P» (суждение O).'],
+  [(S, P) => `Некоторые ${S[1]} не являются ${P[2]}`, '∃x(S(x) ∧ ¬P(x))', ['¬∃x(S(x) ∧ P(x))', '∃x(S(x) → ¬P(x))', '∀x(S(x) → ¬P(x))'], 'Есть S, который не P. Варианты с «никакие» (¬∃, ∀…¬) сильнее: они утверждают это обо всех S.'],
+  [(S, P) => `Не все ${S[1]} — ${P[1]}`, '¬∀x(S(x) → P(x))', ['∀x(S(x) → ¬P(x))', '¬∃x(S(x) ∧ P(x))', '∀x(¬S(x) → ¬P(x))'], '«Не все» — отрицание общего утверждения; равносильно ∃x(S(x) ∧ ¬P(x)). Частая ошибка — прочитать «не все» как «никакие».'],
+  [(S, P) => `Только ${S[1]} — ${P[1]}`, '∀x(P(x) → S(x))', ['∀x(S(x) → P(x))', '∃x(P(x) ∧ S(x))', '∀x(S(x) ∧ P(x))'], '«Только S являются P» = «всякий P есть S». Направление импликации переворачивается — коварное место перевода.']
+];
+const FM_R = [
+  ['студент', 'книга', 'читал', 'Каждый студент читал какую-нибудь книгу', 'Есть книга, которую читали все студенты', 'Ни один студент не читал ни одной книги', 'Какой-то студент читал все книги'],
+  ['учёный', 'статья', 'цитировал', 'Каждый учёный цитировал какую-нибудь статью', 'Есть статья, которую цитировали все учёные', 'Ни один учёный не цитировал ни одной статьи', 'Какой-то учёный цитировал все статьи'],
+  ['поэт', 'поэма', 'знал наизусть', 'Каждый поэт знал наизусть какую-нибудь поэму', 'Есть поэма, которую все поэты знали наизусть', 'Ни один поэт не знал наизусть ни одной поэмы', 'Какой-то поэт знал наизусть все поэмы']
+];
+const FM_RF = ['∀x(S(x) → ∃y(O(y) ∧ R(x, y)))', '∃y(O(y) ∧ ∀x(S(x) → R(x, y)))', '¬∃x∃y(S(x) ∧ O(y) ∧ R(x, y))', '∃x(S(x) ∧ ∀y(O(y) → R(x, y)))'];
+const FM_RE = ['У каждого S может быть своя книга: сначала ∀x, потом ∃y.', 'Один предмет на всех: сначала ∃y, потом ∀x. Отсюда следует первое прочтение, но не наоборот.', 'Нет ни одной пары «S — O», связанной отношением R.', 'Есть S, связанный с каждым O: сначала ∃x, потом ∀y.'];
+function vLFm() {
+  setTitle('Перевод на язык логики', true);
+  let sent, legend, ok, opts, expl;
+  if (Math.random() < .65) {
+    const pp = shuffle(FM_T), S = pp[0], P = pp[1], k = Math.floor(Math.random() * FM_P.length), T = FM_P[k];
+    sent = T[0](S, P); legend = `S(x): x — ${S[0]}; P(x): x — ${P[0]}`; ok = T[1]; opts = [T[1]].concat(T[2]); expl = T[3];
+  } else {
+    const R = pick(FM_R), k = Math.floor(Math.random() * 4);
+    sent = R[3 + k]; legend = `S(x): x — ${R[0]}; O(y): y — ${R[1]}; R(x, y): x ${R[2]} y`; ok = FM_RF[k]; opts = FM_RF.slice(); expl = FM_RE[k];
+  }
+  const sh = shuffle(opts);
+  app.innerHTML = lHead('fm') + `<div class="syl"><p>«${esc(sent)}»</p><p class="concl small">${esc(legend)}</p></div><p style="font-weight:600">Какая формула передаёт смысл фразы?</p>` +
+    sh.map((o, i) => `<button class="opt fml" data-i="${i}">${esc(o)}</button>`).join('') + '<div id="fbx"></div>';
+  app.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+    const good = sh[+b.dataset.i] === ok; lScore('fm', good);
+    app.querySelectorAll('[data-i]').forEach((x, i) => { x.disabled = true; if (sh[i] === ok) x.classList.add('right'); });
+    if (!good) b.classList.add('wrong');
+    $('#fbx').innerHTML = `<div class="fb ${good ? 'ok' : 'no'}"><b>${good ? 'Верно.' : 'Не совсем.'}</b> ${esc(expl)}</div><button class="btn block" id="nx">Следующая фраза</button>`;
+    $('#nx').onclick = vLFm;
+  });
+}
+
+/* --- истинно ли в модели --- */
+const MDL_F = [
+  ['∀x P(x)', M => { const c = M.D.find(x => !M.P.has(x)); return [!c, c ? `${c} не обладает P — контрпример` : 'все предметы обладают P']; }],
+  ['∃x (P(x) ∧ Q(x))', M => { const w = M.D.find(x => M.P.has(x) && M.Q.has(x)); return [!!w, w ? `свидетель — ${w}` : 'нет предмета, который был бы и P, и Q']; }],
+  ['∀x (P(x) → Q(x))', M => { const c = M.D.find(x => M.P.has(x) && !M.Q.has(x)); return [!c, c ? `${c} — P, но не Q: контрпример` : 'каждый P является Q (или P пусто)']; }],
+  ['∃x (P(x) ∧ ¬Q(x))', M => { const w = M.D.find(x => M.P.has(x) && !M.Q.has(x)); return [!!w, w ? `свидетель — ${w}: P, но не Q` : 'каждый P является Q']; }],
+  ['¬∃x (P(x) ∧ Q(x))', M => { const w = M.D.find(x => M.P.has(x) && M.Q.has(x)); return [!w, w ? `${w} — и P, и Q, поэтому формула ложна` : 'нет предмета, который был бы и P, и Q']; }],
+  ['∀x ∃y R(x, y)', M => { const c = M.D.find(x => !M.D.some(y => M.R.has(x + y))); return [!c, c ? `из ${c} не выходит ни одной стрелки` : 'из каждого предмета выходит хотя бы одна стрелка']; }],
+  ['∃y ∀x R(x, y)', M => { const w = M.D.find(y => M.D.every(x => M.R.has(x + y))); return [!!w, w ? `в ${w} ведут стрелки от всех (включая его самого)` : 'нет предмета, в который ведут стрелки от всех предметов']; }],
+  ['∃x R(x, x)', M => { const w = M.D.find(x => M.R.has(x + x)); return [!!w, w ? `${w} → ${w} — петля` : 'ни одной петли x → x']; }],
+  ['∀x (P(x) → ∃y R(x, y))', M => { const c = M.D.find(x => M.P.has(x) && !M.D.some(y => M.R.has(x + y))); return [!c, c ? `${c} — P, но из него нет стрелок` : 'из каждого P выходит стрелка']; }],
+  ['∀x ∀y (R(x, y) → R(y, x))', M => { const p = [...M.R].find(r => !M.R.has(r[1] + r[0])); return [!p, p ? `есть ${p[0]} → ${p[1]}, но нет ${p[1]} → ${p[0]}` : 'на каждую стрелку есть обратная']; }],
+  ['∃x (Q(x) ∧ ∀y (P(y) → R(y, x)))', M => { const w = M.D.find(x => M.Q.has(x) && M.D.every(y => !M.P.has(y) || M.R.has(y + x))); return [!!w, w ? `${w} — Q, и в него ведут стрелки от всех P` : 'нет Q, в который вели бы стрелки от всех P']; }],
+  ['∃x ∀y ¬R(y, x)', M => { const w = M.D.find(x => M.D.every(y => !M.R.has(y + x))); return [!!w, w ? `в ${w} не ведёт ни одна стрелка` : 'в каждый предмет ведёт хотя бы одна стрелка']; }]
+];
+function vLMdl() {
+  setTitle('Истинно ли в модели?', true);
+  const D = ['a', 'b', 'c'], sub = () => new Set(D.filter(() => Math.random() < .5));
+  const M = { D, P: sub(), Q: sub(), R: new Set() };
+  D.forEach(x => D.forEach(y => { if (Math.random() < .3) M.R.add(x + y); }));
+  const F = pick(MDL_F), [val, why] = F[1](M);
+  const arrows = [...M.R].sort().map(r => `${r[0]} → ${r[1]}`).join(', ') || 'нет ни одной';
+  app.innerHTML = lHead('mdl') + `<div class="syl"><p class="small">Мир из трёх предметов: a, b, c. R(x, y) изображено стрелкой x → y.</p>
+    <table class="tt" style="margin:6px 0"><tr><th>предмет</th><th>P</th><th>Q</th></tr>${D.map(x => `<tr><td>${x}</td><td>${M.P.has(x) ? '✓' : '—'}</td><td>${M.Q.has(x) ? '✓' : '—'}</td></tr>`).join('')}</table>
+    <p class="small"><b>R:</b> ${arrows}</p></div>
+    <div class="formula">${esc(F[0])}</div><div class="btns"><button class="btn" data-a="1">Истинно</button><button class="btn sec" data-a="0">Ложно</button></div><div id="fbx"></div>`;
+  app.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    app.querySelectorAll('[data-a]').forEach(q => q.disabled = true);
+    const good = (b.dataset.a === '1') === val; lScore('mdl', good);
+    $('#fbx').innerHTML = `<div class="fb ${good ? 'ok' : 'no'}"><b>${good ? 'Верно.' : 'Не совсем.'}</b> Формула ${val ? 'истинна' : 'ложна'}: ${esc(why)}.</div><button class="btn block" id="nx">Следующая</button>`;
+    $('#nx').onclick = vLMdl;
+  });
+}
+
 /* ---------- маршруты ---------- */
 function kRoute(h) {
   if (!h[0]) return vKHome();
@@ -528,6 +604,6 @@ function kRoute(h) {
 function lRoute(h) {
   if (!h[0]) return vLHome();
   if (h[0] === 't') return kTestScreen('Тест по логике', KR.logic.tests, 'logika', lS().tb, '#/l');
-  if (h[0] === 'x') return ({ tt: vLTT, syl: vLSyl, sq: vLSq, arg: vLArg }[h[1]] || vLHome)();
+  if (h[0] === 'x') return ({ tt: vLTT, syl: vLSyl, sq: vLSq, arg: vLArg, fm: vLFm, mdl: vLMdl }[h[1]] || vLHome)();
   return vLChapter(h[0]);
 }
