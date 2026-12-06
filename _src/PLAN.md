@@ -18,6 +18,6 @@
 - fenom — Герменевтика, феноменология, экзистенциализм (14 стр., 32 теста)
 
 Очередь (все линии первого плана готовы; дальше — по запросу):
-- этика (в работе)
+- этика (готово, k12: 13 узлов — virtue-ethics, utilitarianism, bentham, hume-law, metaethics, nietzsche, rawls, habermas, jonas, schweitzer, env-ethics, bioethics, science-ethics)
 
 Узлы разных линий могут ссылаться друг на друга ([[id]] и rel).
