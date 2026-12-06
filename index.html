@@ -310,7 +310,7 @@ function vHome() {
   h += `<div class="sect">Потренироваться</div><div class="tiles">
     <a href="#/quick"><span class="ti">⚡</span><b>5 минут</b><small>короткая разминка</small></a>
     <a href="#/exam"><span class="ti">⌛</span><b>Экзамен</b><small>случайный билет и таймер</small></a>
-    <a href="#/l/x/${['tt', 'syl', 'sq', 'arg', 'fm', 'mdl'][new Date().getDate() % 6]}"><span class="ti">∴</span><b>Логика</b><small>тренажёр дня</small></a>
+    <a href="#/l/x/${['tt', 'syl', 'sq', 'arg', 'fm', 'mdl', 'fal', 'bay'][new Date().getDate() % 8]}"><span class="ti">∴</span><b>Логика</b><small>тренажёр дня</small></a>
     <a href="#/k/map"><span class="ti">◎</span><b>Карта идей</b><small>кто на кого повлиял</small></a></div>`;
   if (typeof kHomeLines === 'function') h += kHomeLines();
   app.innerHTML = h;
