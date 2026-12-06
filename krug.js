@@ -149,7 +149,8 @@ function vKMap() {
   ns.forEach(n => P[n.id] = [n.x * SC, n.yy * SC]);
   const maxY = Math.max(...ns.map(n => P[n.id][1])) + 40, maxX = Math.max(...ns.map(n => P[n.id][0])) + 160;
   const f = S.set.kmf || { p: 1, w: 1, i: 1, s: 1, e: 1 };
-  app.innerHTML = `<div class="mapbar">${Object.keys(KT).map(t => `<button class="fchip${f[t] ? ' on' : ''}" data-t="${t}"><i style="background:${KT[t][1]}"></i>${KT[t][2].split(' ')[0]}</button>`).join('')}</div>
+  const ml = S.set.kml || '';
+  app.innerHTML = `<div class="mapbar"><select id="mlsel" class="fchip on"><option value="">Все линии</option>${KR.lines.map(l => `<option value="${l.id}"${ml === l.id ? ' selected' : ''}>${esc(l.h.split(':')[0])}</option>`).join('')}</select></div><div class="mapbar">${Object.keys(KT).map(t => `<button class="fchip${f[t] ? ' on' : ''}" data-t="${t}"><i style="background:${KT[t][1]}"></i>${KT[t][2].split(' ')[0]}</button>`).join('')}</div>
     <div class="mapwrap" id="mw"><svg id="msv"></svg>
       <div class="mapctl"><button id="zi">+</button><button id="zo">−</button><button id="zf" title="Вся карта">⤢</button><button id="zc" title="К 1950-м">◎</button></div></div>
     <div class="sheet hide" id="sh"></div>
@@ -157,7 +158,7 @@ function vKMap() {
   const svg = $('#msv');
   const ticks = [-400, 1600, 1700, 1800, 1850, 1900, 1925, 1950, 1975, 2000];
   let g = ticks.map(t => { const x = (kX(t) + 30) * SC; return `<line x1="${x}" y1="0" x2="${x}" y2="${maxY}" class="tick"/><text x="${x + 3}" y="14" class="tkl">${t < 0 ? (-t) + ' до н. э.' : t}</text>`; }).join('');
-  const vis = n => f[n.t];
+  const vis = n => f[n.t] && (!ml || n.line === ml);
   KR.edges.forEach(([a, b, r]) => {
     if (!vis(KN[a]) || !vis(KN[b])) return;
     g += `<line data-a="${a}" data-b="${b}" x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="${KREL[r][2]}" class="me${r === 'crit' ? ' dash' : ''}"/>`;
@@ -173,8 +174,9 @@ function vKMap() {
   const apply = () => { svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); svg.classList.toggle('far', vb.h > 900); };
   const fit = () => {
     const r = rect(); vb.h = Math.min(maxY, 600); vb.w = vb.h * r.width / r.height;
-    const mid = ns.filter(n => n.yr >= 1930 && n.yr <= 1990).map(n => P[n.id][1]).sort((a, b) => a - b);
-    vb.x = (kX(1950) + 30) * SC - vb.w / 2; vb.y = Math.max(0, (mid[mid.length >> 1] || maxY / 2) - vb.h / 2); apply();
+    const vn = ns.filter(vis), med = a => a.sort((x, y) => x - y)[a.length >> 1];
+    const my = med(vn.map(n => P[n.id][1])) || maxY / 2, mx = med(vn.map(n => P[n.id][0])) || (kX(1950) + 30) * SC;
+    vb.x = mx - vb.w / 2; vb.y = Math.max(0, my - vb.h / 2); apply();
   };
   const all = () => { const r = rect(); const s = Math.max(maxX / r.width, maxY / r.height); vb.w = r.width * s; vb.h = r.height * s; vb.x = 0; vb.y = 0; apply(); };
   const zoom = (k, px, py) => { const r = rect(); px = px == null ? r.width / 2 : px; py = py == null ? r.height / 2 : py; const mx = vb.x + vb.w * px / r.width, my = vb.y + vb.h * py / r.height; vb.w *= k; vb.h *= k; vb.x = mx - vb.w * px / r.width; vb.y = my - vb.h * py / r.height; apply(); };
@@ -196,7 +198,8 @@ function vKMap() {
     KMAP.saved = Object.assign({}, vb);
   };
   wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = null; });
-  app.querySelectorAll('.fchip').forEach(b => b.onclick = () => { f[b.dataset.t] = f[b.dataset.t] ? 0 : 1; S.set.kmf = f; save(); KMAP.saved = Object.assign({}, vb); vKMap(); });
+  $('#mlsel').onchange = e => { S.set.kml = e.target.value; save(); KMAP.saved = null; vKMap(); };
+  app.querySelectorAll('button.fchip').forEach(b => b.onclick = () => { f[b.dataset.t] = f[b.dataset.t] ? 0 : 1; S.set.kmf = f; save(); KMAP.saved = Object.assign({}, vb); vKMap(); });
 }
 function kSelect(id) {
   const svg = $('#msv'), sh = $('#sh'); if (!svg) return;
