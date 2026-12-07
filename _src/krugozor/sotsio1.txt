@@ -118,7 +118,7 @@ rel: dev sociology-knowledge, rel marx
 Важная деталь для экзамена: Манхейм считал, что естествознание и математика не подлежат такой социальной обусловленности. Это исключение потом отвергнет [[strong-programme|сильная программа]].
 
 src: Social Dimensions of Scientific Knowledge. Stanford Encyclopedia of Philosophy || https://plato.stanford.edu/entries/scientific-knowledge-social/
-read: Манхейм К. Идеология и утопия // Диагноз нашего времени. М.: Юрист, 1994 (данные по памяти — сверить)
+read: Манхейм К. Идеология и утопия // Манхейм К. Диагноз нашего времени. М.: Юрист, 1994
 
 === sociology-knowledge | i | Социология знания
 years: 1920-е — наши дни

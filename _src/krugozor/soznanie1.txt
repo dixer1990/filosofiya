@@ -178,4 +178,4 @@ rel: rel nagel, rel qualia, crit dennett, rel mind-problem, rel consciousness-th
 
 src: Consciousness. Stanford Encyclopedia of Philosophy || https://plato.stanford.edu/entries/consciousness/
 src: Zombies. Stanford Encyclopedia of Philosophy || https://plato.stanford.edu/entries/zombies/
-read: Чалмерс Д. Сознающий ум: в поисках фундаментальной теории. М.: УРСС, 2013 (данные по памяти — сверить)
+read: Чалмерс Д. Сознающий ум: в поисках фундаментальной теории. М.: Либроком (УРСС); несколько изданий

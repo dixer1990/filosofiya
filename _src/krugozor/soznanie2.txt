@@ -25,7 +25,7 @@ rel: rel ryle, crit hard-problem, crit qualia, rel descartes
 Деннет — один из самых ярких защитников научного натурализма. Для билета № 50 о сциентизме и антисциентизме спор Деннета с [[hard-problem|Чалмерсом]] и [[nagel|Нагелем]] — живой пример: может ли наука объяснить всё, включая субъективный опыт?
 
 src: Consciousness. Stanford Encyclopedia of Philosophy || https://plato.stanford.edu/entries/consciousness/
-read: Деннет Д. Насосы интуиции и другие инструменты мышления. М.: АСТ, 2019 (данные по памяти — сверить)
+read: Деннет Д. Насосы интуиции и другие инструменты мышления. М.: АСТ: CORPUS, 2019
 
 === eliminativism | i | Элиминативный материализм
 years: 1980-е
