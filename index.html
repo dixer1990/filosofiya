@@ -176,6 +176,13 @@ table.tt td.cell{font-weight:700;cursor:pointer;background:#fffdf5}
 table.tt td.right{background:var(--okbg)} table.tt td.wrong{background:var(--badbg)}
 .syl{background:var(--paper);border:1px solid var(--paperline);border-radius:8px;padding:12px 16px;margin:8px 0 14px;font-family:"Noto Serif",Georgia,serif;font-size:1.05em}
 .syl p{margin:4px 0} .opt.fml{font-family:"Noto Serif",Georgia,serif;font-size:17px} .syl .concl{border-top:1px solid var(--paperline);padding-top:6px;margin-top:8px}
+.notebox textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.45;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical;margin:6px 0 4px}
+.nbh{display:flex;align-items:center;justify-content:space-between}
+.star{background:none;border:1px solid var(--line);border-radius:10px;font-size:20px;line-height:1;padding:5px 10px;color:var(--muted);cursor:pointer}
+.star.on,.staron{color:#c8961e;border-color:#e3c77a}
+.nitem{display:block;text-decoration:none;color:inherit}.nitem b{display:block;margin:3px 0}
+.ntext{white-space:pre-wrap;font-size:15px;margin-top:6px;padding-left:10px;border-left:3px solid var(--line)}
+.nrow{display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:inherit;font-weight:600}.nrow small{font-weight:400;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -360,8 +367,9 @@ function vKonspekt(n) {
   h += `<details class="src"><summary>Источники к ответу (${q.src.length})</summary><ol>${q.src.map(s => `<li>${s.u ? `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>` : esc(s.t)}</li>`).join('')}</ol><p class="small muted">Ссылки открываются только при интернете.</p></details>`;
   h += '</div>';
   h += `<a class="btn block" href="#/q/${n}/t">Перейти к тесту →</a>`;
+  if (typeof noteBox === 'function') h += noteBox('q:' + n);
   h += `<div class="pager">${n > 1 ? `<a href="#/q/${n - 1}">‹ № ${n - 1}</a>` : '<span></span>'}${n < 90 ? `<a href="#/q/${n + 1}">№ ${n + 1} ›</a>` : '<span></span>'}</div>`;
-  app.innerHTML = h; window.scrollTo(0, 0);
+  app.innerHTML = h; window.scrollTo(0, 0); if (typeof noteBind === 'function') noteBind('q:' + n, q.title);
 }
 
 /* ---------- тест ---------- */

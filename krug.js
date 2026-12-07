@@ -71,6 +71,8 @@ function vKHome() {
     <a href="#/k/cards"><span class="ti">⟳</span><b>Карточки</b><small>${due ? 'пора повторить: ' + due : all ? 'в повторении: ' + all : 'появятся после чтения'}</small></a>
     <a href="#/k/line/spory"><span class="ti">⚖</span><b>Споры</b><small>${sp} дуэлей идей</small></a>
     <a href="#/k/xr"><span class="ti">❝</span><b>Хрестоматия</b><small>${xr} фрагментов первоисточников</small></a></div>`;
+  const nn = Object.keys(nS()).length;
+  h += `<a class="card nrow" href="#/k/notes"><span>★ Мои заметки и закладки</span><small>${nn ? nn : 'пока нет'}</small></a>`;
   const rows = KR.lines.filter(l => l.id !== 'spory').map(l => { const ns = kLineNodes(l.id), rd = ns.filter(n => k.rd[n.id]).length; return `<a class="lrow" href="#/k/line/${l.id}"><span class="lt">${esc(l.h.split(':')[0])}</span><span class="bar"><i style="width:${100 * rd / ns.length}%;background:var(--accent2)"></i></span><small>${rd}/${ns.length}</small></a>`; });
   h += `<div class="sect">Линии</div><div class="card tasks">${rows.join('')}</div>`;
   h += `<p class="small muted" style="margin:4px 2px">В линии — обзор, все страницы и тест. Прочитанная страница становится карточкой для повторения.</p>`;
@@ -118,7 +120,8 @@ function vKNode(id) {
   const ns = kLineNodes(n.line), i = ns.findIndex(x => x.id === id);
   h += `<div class="pager">${i > 0 ? `<a href="#/k/${ns[i - 1].id}">‹ ${esc(kShort(ns[i - 1]))}</a>` : '<span></span>'}${i < ns.length - 1 ? `<a href="#/k/${ns[i + 1].id}">${esc(kShort(ns[i + 1]))} ›</a>` : '<span></span>'}</div>`;
   h += `<p class="small muted" style="text-align:center">Порядок «назад/вперёд» — по времени</p>`;
-  app.innerHTML = h; window.scrollTo(0, 0);
+  h = h.replace(`<div class="pager">`, noteBox('k:' + id) + `<div class="pager">`);
+  app.innerHTML = h; window.scrollTo(0, 0); noteBind('k:' + id, n.h);
   app.querySelectorAll('[data-m]').forEach(a => a.onclick = () => { S.set.kv = a.dataset.m; save(); vKNode(id); });
 }
 function kLinksHtml(id) {
@@ -308,6 +311,8 @@ function kHomeLines() {
   const rows = KR.lines.map(l => { const ns = kLineNodes(l.id), rd = ns.filter(n => k.rd[n.id]).length; return `<a class="lrow" href="#/k/line/${l.id}"><span class="lt">${esc(l.h.split(':')[0])}</span><span class="bar"><i style="width:${100 * rd / ns.length}%;background:var(--accent2)"></i></span><small>${rd}/${ns.length}</small></a>`; });
   const lr = KR.logic.ch.filter(c => L.rd[c.id]).length;
   rows.push(`<a class="lrow" href="#/l"><span class="lt">Логика</span><span class="bar"><i style="width:${100 * lr / KR.logic.ch.length}%;background:var(--ok)"></i></span><small>${lr}/${KR.logic.ch.length}</small></a>`);
+  const nn = Object.keys(nS()).length;
+  if (nn) rows.push(`<a class="lrow" href="#/k/notes"><span class="lt">★ Мои заметки</span><span class="bar" style="background:none"></span><small>${nn}</small></a>`);
   return `<div class="sect">Кругозор и логика</div><div class="card tasks">${rows.join('')}</div>`;
 }
 
@@ -341,8 +346,9 @@ function vLChapter(id) {
   if (tr.length) h += `<div class="btns">${tr.map(k => `<a class="btn" href="#/l/x/${k}">∴ ${LTR[k][0]}</a>`).join('')}</div>`;
   h += kSrc(c);
   const ch = KR.logic.ch, i = c.ord;
+  h += noteBox('l:' + id);
   h += `<div class="pager">${i > 0 ? `<a href="#/l/${ch[i - 1].id}">‹ ${esc(ch[i - 1].h)}</a>` : '<span></span>'}${i < ch.length - 1 ? `<a href="#/l/${ch[i + 1].id}">${esc(ch[i + 1].h)} ›</a>` : '<span></span>'}</div>`;
-  app.innerHTML = h; window.scrollTo(0, 0);
+  app.innerHTML = h; window.scrollTo(0, 0); noteBind('l:' + id, c.h);
 }
 function lScore(kind, ok) { const L = lS(); const x = L.x[kind] || (L.x[kind] = { n: 0, ok: 0 }); x.n++; if (ok) x.ok++; save(); return x; }
 function lHead(kind, extra) { const x = lS().x[kind]; return `<div class="row2" style="margin:6px 0 10px"><span class="small muted">${x ? `Решено: ${x.n} · верно: ${x.ok}` : 'Первое задание'}</span><a class="small" href="#/l/${LTR[kind][2]}">Теория</a></div>${extra || ''}`; }
@@ -708,6 +714,48 @@ function vKXR(i) {
   app.querySelectorAll('[data-f]').forEach(a => a.onclick = () => { S.set.xrf = a.dataset.f; save(); vKXR(); });
 }
 
+/* ---------- заметки и закладки ---------- */
+function nS() { S.nt = S.nt || {}; return S.nt; }
+function nDate(d) { return d ? d.split('-').reverse().join('.') : ''; }
+function noteBox(key) {
+  const x = nS()[key] || {};
+  return `<div class="card notebox"><div class="nbh"><b>Мои заметки</b><button class="star${x.s ? ' on' : ''}" id="nst" title="Закладка" aria-label="Закладка">${x.s ? '★' : '☆'}</button></div>
+    <textarea id="ntx" rows="${x.t ? 5 : 2}" placeholder="Своя мысль, вопрос, связь с диссертацией…">${esc(x.t || '')}</textarea>
+    <div class="small muted" id="nsv">${x.d ? 'Изменено ' + nDate(x.d) : 'Сохраняется само. Все заметки — в «Кругозоре», раздел «Мои заметки».'}</div></div>`;
+}
+function noteBind(key, title) {
+  const t = $('#ntx'), st = $('#nst'); if (!t) return;
+  const put = () => { const N = nS(), x = N[key] || {}; x.t = t.value.trim(); x.h = title; x.d = iso(today()); if (!x.t && !x.s) delete N[key]; else N[key] = x; save(); const m = $('#nsv'); if (m) m.textContent = 'Сохранено'; };
+  let tm; t.oninput = () => { clearTimeout(tm); tm = setTimeout(put, 600); };
+  t.onblur = () => { clearTimeout(tm); put(); };
+  st.onclick = () => { const N = nS(), x = N[key] || { t: '' }; x.s = !x.s; x.h = title; x.d = iso(today()); if (!x.t && !x.s) delete N[key]; else N[key] = x; save(); st.textContent = x.s ? '★' : '☆'; st.classList.toggle('on', !!x.s); toast(x.s ? 'Добавлено в закладки' : 'Убрано из закладок'); };
+}
+function nItems() {
+  const N = nS();
+  return Object.keys(N).map(k => {
+    const x = N[k], [t, id] = [k.slice(0, 1), k.slice(2)];
+    const meta = t === 'k' ? ['Кругозор', '#/k/' + id, KN[id] ? KN[id].h : x.h] : t === 'l' ? ['Логика', '#/l/' + id, LN[id] ? LN[id].h : x.h] : ['Билет № ' + id, '#/q/' + id, x.h];
+    return { k, x, kind: meta[0], href: meta[1], h: meta[2] || x.h || k };
+  }).sort((a, b) => (b.x.d || '').localeCompare(a.x.d || ''));
+}
+function nText(items) {
+  return items.map(i => `${i.h} (${i.kind})${i.x.s ? ' ★' : ''}\n${location.origin + location.pathname}${i.href}\n${i.x.t || ''}`.trim()).join('\n\n');
+}
+function vNotes() {
+  setTitle('Мои заметки', true);
+  const f = S.set.ntf || 'all', all = nItems();
+  const vis = all.filter(i => f === 'all' || (f === 's' ? i.x.s : i.x.t));
+  let h = `<div class="card small">Здесь собраны заметки и закладки со страниц «Кругозора», глав логики и конспектов билетов. Хранятся на этом устройстве вместе с прогрессом.</div>`;
+  h += `<div class="seg" style="position:static;margin:10px 0">${[['all', 'Все'], ['s', '★ Закладки'], ['t', 'С заметками']].map(([k, t]) => `<a href="javascript:void 0" data-f="${k}" class="${f === k ? 'on' : ''}">${t}</a>`).join('')}</div>`;
+  if (!vis.length) h += `<div class="card small muted">${all.length ? 'В этом разделе пока пусто.' : 'Пока нет ни одной заметки. Внизу каждой страницы есть поле «Мои заметки» и звёздочка для закладки.'}</div>`;
+  else h += vis.map(i => `<a class="card nitem" href="${i.href}"><div class="small muted">${esc(i.kind)} · ${nDate(i.x.d)}${i.x.s ? ' · <span class="staron">★</span>' : ''}</div><b>${esc(i.h)}</b>${i.x.t ? `<div class="ntext">${esc(i.x.t)}</div>` : ''}</a>`).join('');
+  if (all.length) h += `<div class="btns"><button class="btn sec" id="ncp">Скопировать всё</button><button class="btn sec" id="ndl">Скачать файлом</button></div><p class="small muted" style="margin:4px 2px">Файл удобно вставить в черновик статьи или доклада: к каждой заметке приложена ссылка на страницу.</p>`;
+  app.innerHTML = h; window.scrollTo(0, 0);
+  app.querySelectorAll('[data-f]').forEach(a => a.onclick = () => { S.set.ntf = a.dataset.f; save(); vNotes(); });
+  const cp = $('#ncp'); if (cp) cp.onclick = () => { const txt = nText(vis); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Скопировано'), () => toast('Не получилось скопировать — используйте «Скачать файлом»')); };
+  const dl = $('#ndl'); if (dl) dl.onclick = () => { const b = new Blob([nText(vis)], { type: 'text/plain;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Мои заметки ' + iso(today()) + '.txt'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+}
+
 /* ---------- маршруты ---------- */
 function kRoute(h) {
   if (!h[0]) return vKHome();
@@ -716,6 +764,7 @@ function kRoute(h) {
   if (h[0] === 'map') return vKMap();
   if (h[0] === 'cards') return vKCards();
   if (h[0] === 'xr') return vKXR(h[1]);
+  if (h[0] === 'notes') return vNotes();
   if (h[0] === 't') { const l = KR.lines.find(x => x.id === h[1]); return kTestScreen('Тест: ' + (l ? l.h.split(':')[0] : ''), KR.tests[h[1]] || [], h[1], kS().tb, '#/k'); }
   return vKNode(h[0]);
 }
