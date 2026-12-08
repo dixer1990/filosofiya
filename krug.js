@@ -66,6 +66,7 @@ function vKHome() {
   setTitle('Кругозор'); const k = kS();
   const due = kDue().length, all = Object.keys(k.cd).length, xr = kXR().length, sp = kLineNodes('spory').length;
   let h = `<div class="card small">Подробное чтение вне билетов: линии идей, люди, книги и понятия со связями. У каждой страницы два режима: <b>коротко</b> — для повторения и <b>подробно</b> — для изучения.</div>`;
+  h += kRouteCard();
   h += `<div class="tiles" style="margin-bottom:14px">
     <a href="#/k/map"><span class="ti">◎</span><b>Карта связей</b><small>${KR.nodes.length} страниц, ${KR.edges.length} связей</small></a>
     <a href="#/k/cards"><span class="ti">⟳</span><b>Карточки</b><small>${due ? 'пора повторить: ' + due : all ? 'в повторении: ' + all : 'появятся после чтения'}</small></a>
@@ -756,12 +757,69 @@ function vNotes() {
   const dl = $('#ndl'); if (dl) dl.onclick = () => { const b = new Blob([nText(vis)], { type: 'text/plain;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Мои заметки ' + iso(today()) + '.txt'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
 }
 
+/* ---------- маршрут подготовки ---------- */
+const R_ = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const KROUTE = [
+  { id: 'r0', h: 'Язык и сознание — к докладу', when: 'декабрь — январь', lines: ['yazyk', 'soznanie'], logic: true, q: [80],
+    why: 'Сначала то, что нужно прямо сейчас: история изучения языка и мышления — основа доклада научному руководителю по истории когнитивистики и материал к билету № 80. Логику можно проходить понемногу параллельно со всеми этапами: она ни от чего не зависит.' },
+  { id: 'r1', h: 'Фундамент: история философии', when: 'примерно февраль', lines: ['antich', 'sredn', 'novoe', 'kant'], q: [15, 16, 17, 18, 23, 25],
+    why: 'Хронология от античности до Канта. Без неё трудно понять дальнейшие споры: позитивизм, с которым полемизируют Поппер, Кун и Лакатос, вырос из Нового времени и кантовской философии.' },
+  { id: 'r2', h: 'Ядро экзамена: философия науки', when: 'примерно март — апрель', lines: ['nauka', 'istnauki', 'sotsio', 'spory'], q: R_(1, 14).concat([19, 20, 21, 22, 24], R_(26, 46), [50, 51, 52], R_(55, 60)),
+    why: 'Самый большой блок билетов: подходы к изучению науки, Поппер, Кун, Лакатос, Фейерабенд, Полани, структура знания, научные революции, типы рациональности, наука как институт. Удобно совместить с апрельскими парами. «Споры» здесь — живые иллюстрации к теории.' },
+  { id: 'r3', h: 'Гуманитарный блок', when: 'примерно апрель — май', lines: ['fenom', 'analit', 'semio', 'istoriya', 'russ'], q: R_(61, 79).concat([81, 83, 84, 85, 87, 88, 89]),
+    why: 'Специфика социально-гуманитарных наук: понимание, герменевтика, ценности, человек и его существование, история. Этот блок идёт после ядра: противопоставление наук о природе и наук о духе понятно, когда уже ясно, что такое естественнонаучный метод.' },
+  { id: 'r4', h: 'Тематические линии', when: 'примерно май', lines: ['etika', 'politika', 'pamyat', 'estetika'], q: [47, 48, 49, 53, 54, 82, 86, 90],
+    why: 'Этика, политика и общество — к билетам об ответственности науки, глобальных проблемах и обществе. «Память» нужна для диссертации, её можно читать в любой момент, не дожидаясь этого этапа. «Эстетика» — прежде всего для кругозора.' },
+  { id: 'r5', h: 'Финиш: только билеты', when: 'последний месяц перед экзаменом', lines: [], q: [],
+    why: 'Новые линии уже не начинать. Только 90 билетов: тесты, ответы вслух, режим «Экзамен» со случайным билетом и повторение тех, что пора повторить.' }
+];
+function kRtState() { const k = kS(); k.rt = k.rt || {}; return k.rt; }
+function kRtCur() { const rt = kRtState(), i = KROUTE.findIndex(s => !rt[s.id]); return i < 0 ? KROUTE.length : i; }
+function kRtStat(s) {
+  const k = kS(); let pr = 0, pa = 0;
+  s.lines.forEach(l => { const ns = kLineNodes(l); pa += ns.length; pr += ns.filter(n => k.rd[n.id]).length; });
+  const qs = s.id === 'r5' ? QS.map(q => q.n) : s.q;
+  return { pr, pa, qd: qs.filter(n => level(n) >= 2).length, qa: qs.length };
+}
+function kRouteCard() {
+  const i = kRtCur(), fin = i >= KROUTE.length;
+  return `<a class="card rcard" href="#/k/route"><span class="num ic">⇢</span><span class="tx"><b>${fin ? 'Маршрут подготовки' : `Маршрут: этап ${i + 1} из ${KROUTE.length}`}</b><small>${fin ? 'все этапы пройдены' : esc(KROUTE[i].h)}</small></span><span class="go">›</span></a>`;
+}
+function vKRoute() {
+  setTitle('Маршрут подготовки', true);
+  const rt = kRtState(), cur = kRtCur(), L = lS();
+  let h = `<div class="card small">Порядок, в котором удобно идти по приложению до экзамена. <b>Основа подготовки — 90 билетов</b>, «Кругозор» помогает понять, откуда что взялось. Поэтому на каждом этапе: сначала прочитать линии «Кругозора», затем прорешать билеты этого этапа. Сроки примерные. Когда этап сделан, отметьте его — текущим станет следующий.</div>`;
+  KROUTE.forEach((s, i) => {
+    const st = kRtStat(s), done = !!rt[s.id], now = i === cur;
+    const pct = st.pa ? Math.round(100 * st.pr / st.pa) : null;
+    let body = `<p class="small" style="margin:6px 0 10px">${esc(s.why)}</p>`;
+    if (s.lines.length || s.logic) {
+      const rows = s.lines.map(l => { const ln = KR.lines.find(x => x.id === l); if (!ln) return ''; const ns = kLineNodes(l), rd = ns.filter(n => kS().rd[n.id]).length; return `<a class="lrow" href="#/k/line/${l}"><span class="lt">${esc(ln.h.split(':')[0])}</span><span class="bar"><i style="width:${100 * rd / ns.length}%;background:var(--accent2)"></i></span><small>${rd}/${ns.length}</small></a>`; });
+      if (s.logic) { const lr = KR.logic.ch.filter(c => L.rd[c.id]).length; rows.push(`<a class="lrow" href="#/l"><span class="lt">Логика (параллельно)</span><span class="bar"><i style="width:${100 * lr / KR.logic.ch.length}%;background:var(--ok)"></i></span><small>${lr}/${KR.logic.ch.length}</small></a>`); }
+      body += `<div class="small muted" style="margin-bottom:2px">Линии «Кругозора»</div><div class="tasks" style="padding:0 0 6px">${rows.join('')}</div>`;
+    }
+    if (s.q.length) body += `<div class="small muted" style="margin:6px 0 6px">Билеты этапа · тест сдан: ${st.qd} из ${st.qa}</div><div class="grid">${s.q.map(n => `<a href="#/q/${n}" class="l${level(n)}${isDue(n) ? ' due' : ''}" title="${esc(BYN[n] ? BYN[n].title : '')}">${n}</a>`).join('')}</div>`;
+    if (s.id === 'r5') body += `<div class="small muted" style="margin:6px 0">Тест сдан: ${st.qd} из 90</div><div class="btns"><a class="btn sec" href="#/map">Все билеты</a><a class="btn sec" href="#/quick">5 минут</a><a class="btn" href="#/exam">Экзамен</a></div>`;
+    body += `<div class="btns" style="margin-top:10px"><a class="btn ${done ? 'sec' : ''}" href="javascript:void 0" data-rt="${s.id}">${done ? 'Вернуть этап в работу' : 'Этап пройден'}</a></div>`;
+    const mark = done ? '✓' : now ? '▶' : String(i + 1);
+    const sub = [s.when, pct !== null ? `прочитано ${pct}%` : '', s.q.length || s.id === 'r5' ? `билеты ${st.qd}/${st.qa}` : ''].filter(Boolean).join(' · ');
+    h += `<details class="card rstage${done ? ' rdone' : ''}${now ? ' rnow' : ''}"${now ? ' open' : ''}><summary><span class="num ${done ? 'l3' : now ? 'ic' : ''}">${mark}</span><span class="tx"><b>${esc(s.h)}</b><small>${esc(sub)}${now ? ' · сейчас' : ''}</small></span></summary>${body}</details>`;
+  });
+  app.innerHTML = h; window.scrollTo(0, 0);
+  app.querySelectorAll('[data-rt]').forEach(a => a.onclick = () => {
+    const id = a.dataset.rt;
+    if (rt[id]) { delete rt[id]; toast('Этап снова в работе'); } else { rt[id] = iso(today()); toast('Этап отмечен как пройденный'); }
+    save(); const y = window.scrollY; vKRoute(); window.scrollTo(0, y);
+  });
+}
+
 /* ---------- маршруты ---------- */
 function kRoute(h) {
   if (!h[0]) return vKHome();
   if (h[0] === 'line') return vKLine(h[1]);
   if (h[0] === 'list') return vKList(h[1] || 'yazyk');
   if (h[0] === 'map') return vKMap();
+  if (h[0] === 'route') return vKRoute();
   if (h[0] === 'cards') return vKCards();
   if (h[0] === 'xr') return vKXR(h[1]);
   if (h[0] === 'notes') return vNotes();

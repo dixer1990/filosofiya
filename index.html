@@ -182,6 +182,8 @@ table.tt td.right{background:var(--okbg)} table.tt td.wrong{background:var(--bad
 .star.on,.staron{color:#c8961e;border-color:#e3c77a}
 .nitem{display:block;text-decoration:none;color:inherit}.nitem b{display:block;margin:3px 0}
 .ntext{white-space:pre-wrap;font-size:15px;margin-top:6px;padding-left:10px;border-left:3px solid var(--line)}
+.rcard{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink)}.rcard .tx{flex:1;min-width:0;line-height:1.35}.rcard small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.rcard .go{color:var(--muted);font-size:22px}
+.rstage summary{display:flex;gap:12px;align-items:center;list-style:none;cursor:pointer}.rstage summary::-webkit-details-marker{display:none}.rstage summary .tx{flex:1;min-width:0;line-height:1.35}.rstage summary small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.rstage.rnow{box-shadow:0 0 0 2px var(--accent2)}.rstage.rdone summary b{color:var(--muted)}
 .nrow{display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:inherit;font-weight:600}.nrow small{font-weight:400;color:var(--muted)}
 </style>
 </head>
@@ -313,6 +315,7 @@ function vHome() {
   if (fresh) rows.push(`<a class="task" href="#/q/${fresh.n}"><span class="num">${fresh.n}</span><span class="tx">${esc(fresh.title)}<small>новый билет — прочитать конспект</small></span><span class="go">›</span></a>`);
   if (kd) rows.push(`<a class="task" href="#/k/cards"><span class="num ic">◎</span><span class="tx">Карточки «Кругозора»: ${kd}<small>вспомнить главное о людях и идеях</small></span><span class="go">›</span></a>`);
   h += `<div class="sect">На сегодня</div><div class="card tasks">${rows.length ? rows.join('') : '<p class="muted" style="margin:4px 0">На сегодня всё сделано. Можно потренироваться в режиме «Экзамен» или почитать «Кругозор».</p>'}</div>`;
+  if (typeof kRouteCard === 'function') h += kRouteCard();
   // быстрые действия
   h += `<div class="sect">Потренироваться</div><div class="tiles">
     <a href="#/quick"><span class="ti">⚡</span><b>5 минут</b><small>короткая разминка</small></a>
