@@ -184,6 +184,7 @@ table.tt td.right{background:var(--okbg)} table.tt td.wrong{background:var(--bad
 .ntext{white-space:pre-wrap;font-size:15px;margin-top:6px;padding-left:10px;border-left:3px solid var(--line)}
 .cmprow .tag{font-weight:700;color:var(--accent2);margin-bottom:6px}.cmpc{padding:7px 0;border-top:1px solid var(--line);line-height:1.4}.cmprow .tag+.cmpc{border-top:0}.cmpc b{display:block;font-size:13px;color:var(--muted);margin-bottom:2px}.cmptw{overflow-x:auto;padding:0}.cmpt{border-collapse:collapse;font-size:14px;line-height:1.35}.cmpt th,.cmpt td{border:1px solid var(--line);padding:8px;vertical-align:top;min-width:150px;text-align:left}.cmpt thead th{background:var(--soft)}.cmpt tbody th{background:#faf9f6;min-width:110px}
 .selx{width:100%;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}.tlchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tlchips a,.tlera a{font-size:13px;padding:5px 10px;border-radius:14px;background:var(--soft);color:var(--accent2);text-decoration:none}.tlchips a.on{background:var(--accent2);color:#fff}.tlera{display:flex;flex-wrap:wrap;gap:6px;margin:4px 2px 0}.tl{padding:2px 14px}.tli{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);line-height:1.35}.tli:first-child{border-top:0}.tly{flex:none;width:86px;font-size:12px;color:var(--muted);padding-top:2px}.tlb{flex:1;min-width:0}.tlb .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}.tlb small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.fuq{border-top:1px solid var(--line);padding:9px 0}.fuq summary{cursor:pointer;font-weight:600;line-height:1.4}.fuq div{margin-top:6px;padding:8px 10px;background:var(--soft);border-radius:10px;line-height:1.45}
 .rcard{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink)}.rcard .tx{flex:1;min-width:0;line-height:1.35}.rcard small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.rcard .go{color:var(--muted);font-size:22px}
 .rstage summary{display:flex;gap:12px;align-items:center;list-style:none;cursor:pointer}.rstage summary::-webkit-details-marker{display:none}.rstage summary .tx{flex:1;min-width:0;line-height:1.35}.rstage summary small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.rstage.rnow{box-shadow:0 0 0 2px var(--accent2)}.rstage.rdone summary b{color:var(--muted)}
 .nrow{display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:inherit;font-weight:600}.nrow small{font-weight:400;color:var(--muted)}
@@ -511,6 +512,7 @@ function vOral(n) {
     app.innerHTML = qHead(q) + qTabs(n, 'o') + `<div class="card"><p>${['Ничего страшного: билет вернётся завтра. Перечитайте конспект и план.', 'Хорошо. Билет вернётся ' + s.due.split('-').reverse().join('.') + '.', 'Отлично! Следующее повторение — ' + s.due.split('-').reverse().join('.') + '.'][g]}</p>
       <div class="btns"><a class="btn sec" href="#/q/${n}">Конспект</a><a class="btn" href="#/">На главную</a></div></div>`;
   }));
+  if (typeof kFollowHtml === 'function') app.insertAdjacentHTML('beforeend', kFollowHtml(n));
 }
 
 /* ---------- 5 минут ---------- */
@@ -560,7 +562,7 @@ function examAnswer(list, k, grades, notes) {
       setTitle('Экзамен · итог', true);
       app.innerHTML = `<div class="card"><h2>Итог</h2>${list.map((q, j) => `<p><a href="#/q/${q.n}">№ ${q.n}</a> ${esc(q.title)} — <b>${['плавал', 'нормально', 'уверенно'][grades[j]]}</b></p>`).join('')}
       <div class="btns"><button class="btn" onclick="vExam()">Ещё билет</button><a class="btn sec" href="#/">Сегодня</a></div></div>` +
-      list.map((q, j) => `<div class="sect">Разбор: № ${q.n}</div>${notes[j] ? `<div class="card small"><b>Ваш черновик</b><div style="white-space:pre-wrap;margin-top:4px">${esc(notes[j])}</div></div>` : ''}<div class="card small"><b>План из конспекта</b><ol style="margin:6px 0 0;padding-left:20px">${planPoints(q).map(p => `<li>${esc(p)}</li>`).join('')}</ol></div>${typeof kRelatedHtml === 'function' ? kRelatedHtml(q.n).replace('Подробнее в «Кругозоре»:', 'Что стоило бы упомянуть из «Кругозора»:') : ''}`).join('');
+      list.map((q, j) => `<div class="sect">Разбор: № ${q.n}</div>${notes[j] ? `<div class="card small"><b>Ваш черновик</b><div style="white-space:pre-wrap;margin-top:4px">${esc(notes[j])}</div></div>` : ''}<div class="card small"><b>План из конспекта</b><ol style="margin:6px 0 0;padding-left:20px">${planPoints(q).map(p => `<li>${esc(p)}</li>`).join('')}</ol></div>${typeof kRelatedHtml === 'function' ? kRelatedHtml(q.n).replace('Подробнее в «Кругозоре»:', 'Что стоило бы упомянуть из «Кругозора»:') : ''}${typeof kFollowHtml === 'function' ? kFollowHtml(q.n) : ''}`).join('');
     }
   }));
 }

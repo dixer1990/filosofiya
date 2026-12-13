@@ -190,6 +190,24 @@ def parse_tables(path):
         out.append(tb)
     return out
 
+def parse_followups(path):
+    fu = {}
+    if not os.path.exists(path): return fu
+    cur = None
+    for ln, line in enumerate(open(path, encoding='utf8'), 1):
+        line = line.rstrip('\n')
+        if not line.strip() or line.startswith('# '): continue
+        if line.startswith('## '): cur = int(line[3:]); fu[cur] = []; continue
+        if line.startswith('? '): fu[cur].append([line[2:].strip(), '']); continue
+        if line.startswith('= '):
+            if not fu[cur] or fu[cur][-1][1]: err(f'followups:{ln}', 'ответ без вопроса')
+            else: fu[cur][-1][1] = line[2:].strip()
+            continue
+        err(f'followups:{ln}', 'непонятная строка')
+    for n, qs in fu.items():
+        if any(not a for _, a in qs): err(f'followups {n}', 'вопрос без ответа')
+    return fu
+
 def main():
     ver = sys.argv[1] if len(sys.argv) > 1 else 'dev'
     nodes, lines, tests = [], [], {}
@@ -243,7 +261,7 @@ def main():
         print('\n'.join(ERR)); sys.exit(1)
     layout(nodes, edges)
     data = {'version': ver, 'lines': lines, 'nodes': nodes, 'edges': edges, 'tests': tests,
-            'logic': {'ch': lnodes, 'tests': ltests}, 'tables': tables}
+            'logic': {'ch': lnodes, 'tests': ltests}, 'tables': tables, 'fu': parse_followups(os.path.join(SRC, 'followups.txt'))}
     js = 'window.KRUG=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n'
     open(os.path.join(ROOT, 'krug-data.js'), 'w', encoding='utf8').write(js)
     words = sum(len(' '.join(n['p']).split()) for n in nodes) + sum(len(' '.join(l['p']).split()) for l in lines)

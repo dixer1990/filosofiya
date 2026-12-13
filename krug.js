@@ -829,6 +829,12 @@ function vKTime() {
   app.querySelectorAll('[data-era]').forEach(a => a.onclick = () => { const el = document.getElementById('era' + a.dataset.era); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70); });
 }
 
+/* ---------- дополнительные вопросы экзаменатора ---------- */
+function kFollowHtml(n) {
+  const fu = (KR.fu || {})[n]; if (!fu || !fu.length) return '';
+  return `<div class="card fu"><h2 style="font-size:18px;margin:0 0 4px">Вопросы экзаменатора «вдогонку»</h2><p class="small muted" style="margin:0 0 6px">После основного ответа могут спросить что-то из этого. Сначала ответьте сами, потом откройте подсказку.</p>${fu.map(([q, a]) => `<details class="fuq"><summary>${esc(q)}</summary><div class="small">${esc(a)}</div></details>`).join('')}</div>`;
+}
+
 /* ---------- маршрут подготовки ---------- */
 const R_ = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const KROUTE = [
