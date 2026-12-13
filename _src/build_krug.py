@@ -170,6 +170,26 @@ def layout(nodes, edges):
     for n, xi, yi in zip(nodes, x, y): n['x'] = round(float(xi) + 30, 1); n['yy'] = round(float(yi), 1)
 
 
+def parse_tables(path):
+    out = []
+    if not os.path.exists(path): return out
+    text = open(path, encoding='utf8').read()
+    for m in re.finditer(r'^@@@ table ([\w-]+) \| (.+?)\n(.*?)^@@@ end', text, re.S | re.M):
+        tb = {'id': m.group(1), 'h': m.group(2).strip(), 'q': [], 'cols': [], 'ids': [], 'intro': '', 'rows': []}
+        for l in m.group(3).split('\n'):
+            k, _, v = l.partition(':'); v = v.strip()
+            if k == 'q': tb['q'] = [int(x) for x in v.split(',') if x.strip()]
+            elif k == 'cols':
+                for c in v.split(' | '):
+                    i, _, h = c.partition('='); tb['ids'].append(i.strip()); tb['cols'].append(h.strip())
+            elif k == 'intro': tb['intro'] = v
+            elif k == 'row':
+                cells = [x.strip() for x in v.split(' | ')]
+                if len(cells) != len(tb['cols']) + 1: err('table ' + tb['id'], 'неверное число ячеек: ' + cells[0])
+                tb['rows'].append(cells)
+        out.append(tb)
+    return out
+
 def main():
     ver = sys.argv[1] if len(sys.argv) > 1 else 'dev'
     nodes, lines, tests = [], [], {}
@@ -210,6 +230,10 @@ def main():
     for k, its in list(tests.items()) + [('logika', ltests)]:
         for it in its:
             if it.get('_k') and it['_k'] not in ids | lids: err('tests ' + k, 'нет узла ' + it['_k'])
+    tables = parse_tables(os.path.join(SRC, 'tables.txt'))
+    for tb in tables:
+        for i in tb['ids']:
+            if i and i not in ids: err('table ' + tb['id'], 'нет узла ' + i)
     # одиночки на карте
     deg = {i: 0 for i in ids}
     for a, b, _ in edges: deg[a] += 1; deg[b] += 1
@@ -219,7 +243,7 @@ def main():
         print('\n'.join(ERR)); sys.exit(1)
     layout(nodes, edges)
     data = {'version': ver, 'lines': lines, 'nodes': nodes, 'edges': edges, 'tests': tests,
-            'logic': {'ch': lnodes, 'tests': ltests}}
+            'logic': {'ch': lnodes, 'tests': ltests}, 'tables': tables}
     js = 'window.KRUG=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n'
     open(os.path.join(ROOT, 'krug-data.js'), 'w', encoding='utf8').write(js)
     words = sum(len(' '.join(n['p']).split()) for n in nodes) + sum(len(' '.join(l['p']).split()) for l in lines)

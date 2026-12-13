@@ -71,7 +71,9 @@ function vKHome() {
     <a href="#/k/map"><span class="ti">◎</span><b>Карта связей</b><small>${KR.nodes.length} страниц, ${KR.edges.length} связей</small></a>
     <a href="#/k/cards"><span class="ti">⟳</span><b>Карточки</b><small>${due ? 'пора повторить: ' + due : all ? 'в повторении: ' + all : 'появятся после чтения'}</small></a>
     <a href="#/k/line/spory"><span class="ti">⚖</span><b>Споры</b><small>${sp} дуэлей идей</small></a>
-    <a href="#/k/xr"><span class="ti">❝</span><b>Хрестоматия</b><small>${xr} фрагментов первоисточников</small></a></div>`;
+    <a href="#/k/xr"><span class="ti">❝</span><b>Хрестоматия</b><small>${xr} фрагментов первоисточников</small></a>
+    <a href="#/k/cmp"><span class="ti">⇄</span><b>Сравнения</b><small>${KTB.length} таблиц для «сравните»</small></a>
+    <a href="#/k/time"><span class="ti">⟿</span><b>Лента времени</b><small>все страницы по годам</small></a></div>`;
   const nn = Object.keys(nS()).length;
   h += `<a class="card nrow" href="#/k/notes"><span>★ Мои заметки и закладки</span><small>${nn ? nn : 'пока нет'}</small></a>`;
   const rows = KR.lines.filter(l => l.id !== 'spory').map(l => { const ns = kLineNodes(l.id), rd = ns.filter(n => k.rd[n.id]).length; return `<a class="lrow" href="#/k/line/${l.id}"><span class="lt">${esc(l.h.split(':')[0])}</span><span class="bar"><i style="width:${100 * rd / ns.length}%;background:var(--accent2)"></i></span><small>${rd}/${ns.length}</small></a>`; });
@@ -289,8 +291,9 @@ function kTestScreen(title, items, key, store, back) {
 
 /* ---------- связь с билетами и поиском ---------- */
 function kRelatedHtml(n) {
-  const ns = KR.nodes.filter(x => x.q && x.q.includes(n)); if (!ns.length) return '';
-  return `<div class="card small"><b>Подробнее в «Кругозоре»:</b> ${ns.map(x => `<a class="xref" href="#/k/${x.id}">${esc(kShort(x))}</a>`).join(' · ')}</div>`;
+  const tbs = kTablesFor(n), th = tbs.length ? `<div class="card small"><b>Сравнительные таблицы:</b> ${tbs.map(tb => `<a class="xref" href="#/k/cmp/${tb.id}">${esc(tb.h)}</a>`).join(' · ')}</div>` : '';
+  const ns = KR.nodes.filter(x => x.q && x.q.includes(n)); if (!ns.length) return th;
+  return th + `<div class="card small"><b>Подробнее в «Кругозоре»:</b> ${ns.map(x => `<a class="xref" href="#/k/${x.id}">${esc(kShort(x))}</a>`).join(' · ')}</div>`;
 }
 function kSearch(term, hl) {
   const out = [];
@@ -757,6 +760,71 @@ function vNotes() {
   const dl = $('#ndl'); if (dl) dl.onclick = () => { const b = new Blob([nText(vis)], { type: 'text/plain;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Мои заметки ' + iso(today()) + '.txt'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
 }
 
+/* ---------- сравнительные таблицы ---------- */
+const KTB = KR.tables || [];
+function kCmpItems(tb) {
+  const items = [], cols = tb.cols, ok = c => c && c !== '—';
+  tb.rows.forEach(r => {
+    const name = r[0], cells = r.slice(1);
+    cells.forEach((c, j) => {
+      if (!ok(c)) return;
+      const others = cols.filter((_, k) => k !== j && ok(cells[k]) && cells[k] !== c);
+      if (others.length) items.push({ t: 'c', lv: 1, q: `${name}: «${c}». Чья это позиция?`, o: [cols[j]].concat(others), e: `Признак «${name}».`, _k: tb.ids[j] || undefined });
+      const wrong = cells.filter((x, k) => k !== j && ok(x) && x !== c);
+      if (wrong.length) items.push({ t: 'c', lv: 3, q: `${cols[j]} — признак «${name}». Что верно?`, o: [c].concat(wrong), e: `Остальные варианты относятся к другим колонкам таблицы.`, _k: tb.ids[j] || undefined });
+    });
+    const pairs = cells.map((c, j) => [cols[j], c]).filter(p => ok(p[1]));
+    if (pairs.length >= 2 && new Set(pairs.map(p => p[1])).size === pairs.length) items.push({ t: 'm', lv: 2, q: `Соотнесите по признаку «${name}».`, p: pairs, e: `Таблица «${tb.h}».` });
+  });
+  return items;
+}
+function vKCmpList() {
+  setTitle('Сравнения', true); const k = kS();
+  let h = `<div class="card small">Сводные таблицы для вопросов «сравните». Каждую можно читать по признакам или целиком, а затем проверить себя: тест собирается из ячеек таблицы.</div>`;
+  h += KTB.map(tb => { const b = Math.max(k.tb['cmp-' + tb.id + ':0'] || 0, k.tb['cmp-' + tb.id + ':1'] || 0, k.tb['cmp-' + tb.id + ':2'] || 0, k.tb['cmp-' + tb.id + ':3'] || 0);
+    return `<a class="card rcard" href="#/k/cmp/${tb.id}"><span class="num ic">⇄</span><span class="tx"><b>${esc(tb.h)}</b><small>билеты ${tb.q.map(n => '№ ' + n).join(', ')}${b ? ' · лучший тест ' + b + '%' : ''}</small></span><span class="go">›</span></a>`; }).join('');
+  app.innerHTML = h;
+}
+function vKCmp(id) {
+  const tb = KTB.find(x => x.id === id); if (!tb) return vKCmpList();
+  setTitle('Сравнение', true);
+  const mode = S.set.cmpv || 'r';
+  const colH = (j) => tb.ids[j] && KN[tb.ids[j]] && tb.ids.indexOf(tb.ids[j]) === j && tb.ids.filter(x => x === tb.ids[j]).length === 1 ? `<a class="xref" href="#/k/${tb.ids[j]}">${esc(tb.cols[j])}</a>` : esc(tb.cols[j]);
+  let h = `<div class="qhead"><h2>${esc(tb.h)}</h2><div class="small muted">${esc(tb.intro)}</div></div>`;
+  h += `<div class="seg"><a href="javascript:void 0" data-v="r" class="${mode === 'r' ? 'on' : ''}">По признакам</a><a href="javascript:void 0" data-v="t" class="${mode === 't' ? 'on' : ''}">Таблица</a></div>`;
+  if (mode === 'r') h += tb.rows.map(r => `<div class="card cmprow"><div class="tag">${esc(r[0])}</div>${r.slice(1).map((c, j) => `<div class="cmpc"><b>${colH(j)}</b><span>${esc(c)}</span></div>`).join('')}</div>`).join('');
+  else h += `<div class="card cmptw"><table class="cmpt"><thead><tr><th></th>${tb.cols.map((c, j) => `<th>${colH(j)}</th>`).join('')}</tr></thead><tbody>${tb.rows.map(r => `<tr><th>${esc(r[0])}</th>${r.slice(1).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="small muted" style="margin:0 4px 10px">Таблицу можно прокручивать вбок.</p>`;
+  h += `<div class="card small"><b>В билетах:</b> <span class="ref"><span class="qs">${tb.q.map(q => `<a href="#/q/${q}">№ ${q}</a>`).join('')}</span></span></div>`;
+  h += `<div class="btns"><a class="btn sec" href="#/k/cmp">Все сравнения</a><a class="btn" href="#/k/cmpt/${id}">Проверить себя</a></div>`;
+  app.innerHTML = h; window.scrollTo(0, 0);
+  app.querySelectorAll('[data-v]').forEach(a => a.onclick = () => { S.set.cmpv = a.dataset.v; save(); vKCmp(id); });
+}
+function kTablesFor(n) { return KTB.filter(tb => tb.q.includes(n)); }
+
+/* ---------- лента времени ---------- */
+const KERAS = [[-9999, 'Античность', 'до V века'], [500, 'Средние века', 'V–XV века'], [1500, 'XVI–XVII века', 'научная революция'], [1700, 'XVIII век', 'Просвещение'], [1800, 'XIX век', ''], [1900, 'XX век: первая половина', ''], [1950, 'XX век: вторая половина', ''], [2000, 'XXI век', '']];
+function vKTime() {
+  setTitle('Лента времени', true);
+  const f = S.set.tlf || { l: '', t: '' }, k = kS();
+  const ns = KR.nodes.filter(n => (!f.l || n.line === f.l) && (!f.t || n.t === f.t)).sort((a, b) => a.yr - b.yr || a.h.localeCompare(b.h));
+  const lname = id => { const l = KR.lines.find(x => x.id === id); return l ? l.h.split(':')[0] : ''; };
+  let h = `<div class="card small">Все страницы «Кругозора» на одной шкале. Видно, кто жил одновременно и кто кому отвечал. Год — примерная точка: для человека это время главных работ, для идеи — время появления.</div>`;
+  h += `<div class="card"><select id="tll" class="selx">${['<option value="">Все линии</option>'].concat(KR.lines.map(l => `<option value="${l.id}"${f.l === l.id ? ' selected' : ''}>${esc(l.h.split(':')[0])}</option>`)).join('')}</select>
+    <div class="tlchips"><a href="javascript:void 0" data-tt="" class="${!f.t ? 'on' : ''}">Все</a>${Object.keys(KT).map(x => `<a href="javascript:void 0" data-tt="${x}" class="${f.t === x ? 'on' : ''}">${KT[x][2]}</a>`).join('')}</div>
+    <div class="small muted" style="margin-top:6px">Страниц: ${ns.length}</div></div>`;
+  const used = KERAS.filter((e, i) => ns.some(n => n.yr >= e[0] && (i === KERAS.length - 1 || n.yr < KERAS[i + 1][0])));
+  h += `<div class="tlera">${used.map(e => `<a href="javascript:void 0" data-era="${e[0]}">${esc(e[1])}</a>`).join('')}</div>`;
+  KERAS.forEach((e, i) => {
+    const g = ns.filter(n => n.yr >= e[0] && (i === KERAS.length - 1 || n.yr < KERAS[i + 1][0])); if (!g.length) return;
+    h += `<div class="sect" id="era${e[0]}">${esc(e[1])}${e[2] ? ' · ' + esc(e[2]) : ''}</div><div class="card tl">${g.map(n => `<a href="#/k/${n.id}" class="tli"><span class="tly">${esc(n.y || String(n.yr))}</span><span class="tlb"><span class="dot" style="background:${KT[n.t][1]};opacity:${k.rd[n.id] ? 1 : .4}"></span>${esc(n.h)}<small>${esc(KT[n.t][0])}${f.l ? '' : ' · ' + esc(lname(n.line))}</small></span></a>`).join('')}</div>`;
+  });
+  app.innerHTML = h;
+  const set = () => { S.set.tlf = f; save(); vKTime(); };
+  $('#tll').onchange = e => { f.l = e.target.value; set(); };
+  app.querySelectorAll('[data-tt]').forEach(a => a.onclick = () => { f.t = a.dataset.tt; set(); });
+  app.querySelectorAll('[data-era]').forEach(a => a.onclick = () => { const el = document.getElementById('era' + a.dataset.era); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70); });
+}
+
 /* ---------- маршрут подготовки ---------- */
 const R_ = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const KROUTE = [
@@ -798,6 +866,8 @@ function vKRoute() {
       if (s.logic) { const lr = KR.logic.ch.filter(c => L.rd[c.id]).length; rows.push(`<a class="lrow" href="#/l"><span class="lt">Логика (параллельно)</span><span class="bar"><i style="width:${100 * lr / KR.logic.ch.length}%;background:var(--ok)"></i></span><small>${lr}/${KR.logic.ch.length}</small></a>`); }
       body += `<div class="small muted" style="margin-bottom:2px">Линии «Кругозора»</div><div class="tasks" style="padding:0 0 6px">${rows.join('')}</div>`;
     }
+    const stb = KTB.filter(tb => tb.q.some(n => s.q.includes(n)));
+    if (stb.length) body += `<div class="small muted" style="margin:6px 0 4px">Сравнительные таблицы</div><div class="small" style="margin-bottom:8px">${stb.map(tb => `<a class="xref" href="#/k/cmp/${tb.id}">${esc(tb.h)}</a>`).join(' · ')}</div>`;
     if (s.q.length) body += `<div class="small muted" style="margin:6px 0 6px">Билеты этапа · тест сдан: ${st.qd} из ${st.qa}</div><div class="grid">${s.q.map(n => `<a href="#/q/${n}" class="l${level(n)}${isDue(n) ? ' due' : ''}" title="${esc(BYN[n] ? BYN[n].title : '')}">${n}</a>`).join('')}</div>`;
     if (s.id === 'r5') body += `<div class="small muted" style="margin:6px 0">Тест сдан: ${st.qd} из 90</div><div class="btns"><a class="btn sec" href="#/map">Все билеты</a><a class="btn sec" href="#/quick">5 минут</a><a class="btn" href="#/exam">Экзамен</a></div>`;
     body += `<div class="btns" style="margin-top:10px"><a class="btn ${done ? 'sec' : ''}" href="javascript:void 0" data-rt="${s.id}">${done ? 'Вернуть этап в работу' : 'Этап пройден'}</a></div>`;
@@ -820,6 +890,9 @@ function kRoute(h) {
   if (h[0] === 'list') return vKList(h[1] || 'yazyk');
   if (h[0] === 'map') return vKMap();
   if (h[0] === 'route') return vKRoute();
+  if (h[0] === 'time') return vKTime();
+  if (h[0] === 'cmp') return h[1] ? vKCmp(h[1]) : vKCmpList();
+  if (h[0] === 'cmpt') { const tb = KTB.find(x => x.id === h[1]); if (!tb) return vKCmpList(); return kTestScreen('Тест: ' + tb.h, kCmpItems(tb), 'cmp-' + tb.id, kS().tb, '#/k/cmp/' + tb.id); }
   if (h[0] === 'cards') return vKCards();
   if (h[0] === 'xr') return vKXR(h[1]);
   if (h[0] === 'notes') return vNotes();
