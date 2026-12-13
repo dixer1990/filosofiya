@@ -222,6 +222,17 @@ def parse_diss(path):
         else: err('diss', 'непонятная строка: ' + line[:40])
     return out
 
+def parse_chains(path):
+    out = []
+    if not os.path.exists(path): return out
+    for ln, line in enumerate(open(path, encoding='utf8'), 1):
+        line = line.rstrip('\n')
+        if not line.strip() or line.startswith('#'): continue
+        f = [x.strip() for x in line.split(' | ')]
+        if len(f) != 5: err(f'chains:{ln}', 'нужно 5 полей'); continue
+        out.append({'id': f[0], 'reg': f[1], 'sph': f[2], 'idea': f[3], 'res': f[4]})
+    return out
+
 def main():
     ver = sys.argv[1] if len(sys.argv) > 1 else 'dev'
     nodes, lines, tests = [], [], {}
@@ -264,6 +275,9 @@ def main():
             if it.get('_k') and it['_k'] not in ids | lids: err('tests ' + k, 'нет узла ' + it['_k'])
     tables = parse_tables(os.path.join(SRC, 'tables.txt'))
     diss = parse_diss(os.path.join(SRC, 'diss.txt'))
+    chains = parse_chains(os.path.join(SRC, 'chains.txt'))
+    for c in chains:
+        if c['id'] not in ids: err('chains', 'нет узла ' + c['id'])
     for g in diss['groups']:
         for i in g['ids']:
             if i not in ids: err('diss ' + g['h'], 'нет узла ' + i)
@@ -279,7 +293,7 @@ def main():
         print('\n'.join(ERR)); sys.exit(1)
     layout(nodes, edges)
     data = {'version': ver, 'lines': lines, 'nodes': nodes, 'edges': edges, 'tests': tests,
-            'logic': {'ch': lnodes, 'tests': ltests}, 'tables': tables, 'diss': diss, 'fu': parse_followups(os.path.join(SRC, 'followups.txt'))}
+            'logic': {'ch': lnodes, 'tests': ltests}, 'tables': tables, 'diss': diss, 'chains': chains, 'fu': parse_followups(os.path.join(SRC, 'followups.txt'))}
     js = 'window.KRUG=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n'
     open(os.path.join(ROOT, 'krug-data.js'), 'w', encoding='utf8').write(js)
     words = sum(len(' '.join(n['p']).split()) for n in nodes) + sum(len(' '.join(l['p']).split()) for l in lines)

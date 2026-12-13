@@ -78,7 +78,9 @@ function vKHome() {
     <a href="#/k/line/spory"><span class="ti">⚖</span><b>Споры</b><small>${sp} дуэлей идей</small></a>
     <a href="#/k/xr"><span class="ti">❝</span><b>Хрестоматия</b><small>${xr} фрагментов первоисточников</small></a>
     <a href="#/k/cmp"><span class="ti">⇄</span><b>Сравнения</b><small>${KTB.length} таблиц для «сравните»</small></a>
-    <a href="#/k/time"><span class="ti">⟿</span><b>Лента времени</b><small>все страницы по годам</small></a></div>`;
+    <a href="#/k/time"><span class="ti">⟿</span><b>Лента времени</b><small>все страницы по годам</small></a>
+    <a href="#/k/chains"><span class="ti">💡</span><b>Идея → открытие</b><small>${(KR.chains || []).length} цепочек и карта</small></a>
+    <a href="#/k/line/otkr"><span class="ti">✦</span><b>Открытия</b><small>линия: от идеи к перевороту</small></a></div>`;
   const nn = Object.keys(nS()).length;
   h += `<a class="card nrow" href="#/k/notes"><span>★ Мои заметки и закладки</span><small>${nn ? nn : 'пока нет'}</small></a>`;
   const rows = KR.lines.filter(l => l.id !== 'spory').map(l => { const ns = kLineNodes(l.id), rd = ns.filter(n => k.rd[n.id]).length; return `<a class="lrow" href="#/k/line/${l.id}"><span class="lt">${esc(l.h.split(':')[0])}</span><span class="bar"><i style="width:${100 * rd / ns.length}%;background:var(--accent2)"></i></span><small>${rd}/${ns.length}</small></a>`; });
@@ -857,6 +859,40 @@ function vKDiss() {
   };
 }
 
+/* ---------- идея → открытие → мир ---------- */
+const KCH_ROWS = [['Индия', ['Индия']], ['Китай', ['Китай']], ['Арабский мир', ['Арабский мир']], ['Европа', ['Европа']], ['Россия и СССР', ['Россия', 'СССР']], ['Америка', ['США', 'Мексика']], ['Весь мир', ['Мир']]];
+function kChRow(reg) { const f = reg.split(',')[0].trim(); const i = KCH_ROWS.findIndex(r => r[1].includes(f)); return i < 0 ? KCH_ROWS.length - 1 : i; }
+function kChX(y) { const K = [[600, 0], [1100, 90], [1500, 150], [1700, 290], [1800, 420], [1900, 600], [2000, 840], [2030, 880]]; if (y <= K[0][0]) return 0; for (let i = 1; i < K.length; i++) if (y <= K[i][0]) { const [a, xa] = K[i - 1], [b, xb] = K[i]; return xa + (xb - xa) * (y - a) / (b - a); } return K[K.length - 1][1]; }
+const KCH_COL = { 'Медицина': '#b3402f', 'Техника и энергия': '#a86b12', 'Знание о природе': '#2f3a6b', 'Язык и культура': '#7a3e8e', 'Пища и экология': '#2e7d4f', 'Война и мир': '#555' };
+function vKChains() {
+  setTitle('Идея → открытие → мир', true);
+  const f = S.set.chf || { s: '', r: -1 }, k = kS();
+  const all = (KR.chains || []).filter(c => KN[c.id]).map(c => Object.assign({ n: KN[c.id], row: kChRow(c.reg) }, c)).sort((a, b) => a.n.yr - b.n.yr);
+  const list = all.filter(c => (!f.s || c.sph === f.s) && (f.r < 0 || c.row === f.r));
+  let h = `<div class="card small">Как идея — философская, религиозная, практическая, иногда ошибочная — приводила к открытию и как открытие меняло жизнь людей. Открытия из разных частей света; подробные страницы — в линиях «Открытия: от идеи к перевороту» и «История науки». Нажмите точку на карте, чтобы перейти к цепочке.</div>`;
+  // карта: строки — регионы, по горизонтали — время
+  const W = 920, RH = 34, top = 22, H = top + KCH_ROWS.length * RH + 8, L = 96;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="chsvg">`;
+  [[600, '600'], [1000, '1000'], [1500, '1500'], [1700, '1700'], [1800, '1800'], [1900, '1900'], [1950, '1950'], [2000, '2000']].forEach(([y, s]) => { const x = L + kChX(y) * (W - L - 20) / 880; svg += `<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${H - 6}" class="chgrid"/><text x="${x}" y="12" class="chyr">${s}</text>`; });
+  KCH_ROWS.forEach((r, i) => { const y = top + i * RH + RH / 2; svg += `<text x="4" y="${y + 4}" class="chrow">${esc(r[0])}</text><line x1="${L}" y1="${y}" x2="${W - 10}" y2="${y}" class="chline"/>`; });
+  const used = {};
+  all.forEach(c => { const x = L + kChX(c.n.yr) * (W - L - 20) / 880; const key = c.row + ':' + Math.round(x / 14); const off = (used[key] = (used[key] || 0) + 1) - 1; const y = top + c.row * RH + RH / 2 + (off % 2 ? 1 : -1) * Math.ceil(off / 2) * 9; const dim = list.includes(c) ? 1 : .18;
+    svg += `<g class="chdot" data-go="${c.id}" style="opacity:${dim}"><circle cx="${x}" cy="${y}" r="6.5" fill="${KCH_COL[c.sph] || '#4a5aa8'}"/><title>${esc(c.n.h)}</title></g>`; });
+  svg += `</svg>`;
+  h += `<div class="card chmap">${svg}</div><p class="small muted" style="margin:0 4px 8px">Карту можно прокручивать вбок. Цвет — сфера: ${Object.keys(KCH_COL).map(s => `<span style="color:${KCH_COL[s]}">●</span> ${esc(s)}`).join(' · ')}</p>`;
+  h += `<div class="card"><div class="tlchips"><a href="javascript:void 0" data-cs="" class="${!f.s ? 'on' : ''}">Все сферы</a>${Object.keys(KCH_COL).map(s => `<a href="javascript:void 0" data-cs="${s}" class="${f.s === s ? 'on' : ''}">${esc(s)}</a>`).join('')}</div>
+    <div class="tlchips"><a href="javascript:void 0" data-cr="-1" class="${f.r < 0 ? 'on' : ''}">Все регионы</a>${KCH_ROWS.map((r, i) => `<a href="javascript:void 0" data-cr="${i}" class="${f.r === i ? 'on' : ''}">${esc(r[0])}</a>`).join('')}</div><div class="small muted" style="margin-top:6px">Цепочек: ${list.length}</div></div>`;
+  h += list.map(c => `<div class="card chain" id="ch-${c.id}"><div class="small muted">${esc(c.n.y || String(c.n.yr))} · ${esc(c.reg)} · <span style="color:${KCH_COL[c.sph] || '#4a5aa8'}">${esc(c.sph)}</span></div>
+    <div class="chstep"><b>Идея</b><span>${esc(c.idea)}</span></div><div class="charr">↓</div>
+    <div class="chstep chmid"><b>Открытие</b><a href="#/k/${c.id}" class="xref">${esc(c.n.h)}</a>${k.rd[c.id] ? ' <span class="small muted">· прочитано</span>' : ''}</div><div class="charr">↓</div>
+    <div class="chstep"><b>Как изменило мир</b><span>${esc(c.res)}</span></div></div>`).join('');
+  app.innerHTML = h;
+  const set = () => { S.set.chf = f; save(); vKChains(); };
+  app.querySelectorAll('[data-cs]').forEach(a => a.onclick = () => { f.s = a.dataset.cs; set(); });
+  app.querySelectorAll('[data-cr]').forEach(a => a.onclick = () => { f.r = +a.dataset.cr; set(); });
+  app.querySelectorAll('[data-go]').forEach(g => g.onclick = () => { let el = document.getElementById('ch-' + g.dataset.go); if (!el) { f.s = ''; f.r = -1; S.set.chf = f; save(); vKChains(); el = document.getElementById('ch-' + g.dataset.go); } if (el) { window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70); el.classList.add('flashc'); setTimeout(() => el.classList.remove('flashc'), 1200); } });
+}
+
 /* ---------- маршрут подготовки ---------- */
 const R_ = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const KROUTE = [
@@ -868,8 +904,8 @@ const KROUTE = [
     why: 'Самый большой блок билетов: подходы к изучению науки, Поппер, Кун, Лакатос, Фейерабенд, Полани, структура знания, научные революции, типы рациональности, наука как институт. Удобно совместить с апрельскими парами. Линия «Стёпин» разбирает схему, на которой построены билеты №№ 21–46. «Споры» здесь — живые иллюстрации к теории.' },
   { id: 'r3', h: 'Гуманитарный блок', when: 'примерно апрель — май', lines: ['fenom', 'analit', 'semio', 'istoriya', 'russ'], q: R_(61, 79).concat([81, 83, 84, 85, 87, 88, 89]),
     why: 'Специфика социально-гуманитарных наук: понимание, герменевтика, ценности, человек и его существование, история. Этот блок идёт после ядра: противопоставление наук о природе и наук о духе понятно, когда уже ясно, что такое естественнонаучный метод.' },
-  { id: 'r4', h: 'Тематические линии', when: 'примерно май', lines: ['etika', 'politika', 'pamyat', 'estetika'], q: [47, 48, 49, 53, 54, 82, 86, 90],
-    why: 'Этика, политика и общество — к билетам об ответственности науки, глобальных проблемах и обществе. «Память» нужна для диссертации, её можно читать в любой момент, не дожидаясь этого этапа. «Эстетика» — прежде всего для кругозора.' },
+  { id: 'r4', h: 'Тематические линии', when: 'примерно май', lines: ['etika', 'politika', 'pamyat', 'estetika', 'otkr'], q: [47, 48, 49, 53, 54, 82, 86, 90],
+    why: 'Этика, политика и общество — к билетам об ответственности науки, глобальных проблемах и обществе. «Память» нужна для диссертации, её можно читать в любой момент, не дожидаясь этого этапа. «Эстетика» и «Открытия» — прежде всего для кругозора, хотя «Открытия» дают хорошие примеры к билетам об этике науки и глобальных проблемах.' },
   { id: 'r5', h: 'Финиш: только билеты', when: 'последний месяц перед экзаменом', lines: [], q: [],
     why: 'Новые линии уже не начинать. Только 90 билетов: тесты, ответы вслух, режим «Экзамен» со случайным билетом и повторение тех, что пора повторить.' }
 ];
@@ -922,6 +958,7 @@ function kRoute(h) {
   if (h[0] === 'list') return vKList(h[1] || 'yazyk');
   if (h[0] === 'map') return vKMap();
   if (h[0] === 'route') return vKRoute();
+  if (h[0] === 'chains') return vKChains();
   if (h[0] === 'diss') return vKDiss();
   if (h[0] === 'time') return vKTime();
   if (h[0] === 'cmp') return h[1] ? vKCmp(h[1]) : vKCmpList();
