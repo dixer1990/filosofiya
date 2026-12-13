@@ -71,6 +71,7 @@ function vKHome() {
   const due = kDue().length, all = Object.keys(k.cd).length, xr = kXR().length, sp = kLineNodes('spory').length;
   let h = `<div class="card small">Подробное чтение вне билетов: линии идей, люди, книги и понятия со связями. У каждой страницы два режима: <b>коротко</b> — для повторения и <b>подробно</b> — для изучения.</div>`;
   h += kRouteCard();
+  h += `<a class="card rcard" href="#/k/diss"><span class="num ic">✎</span><span class="tx"><b>Для диссертации</b><small>концепт, методы, память + список литературы</small></span><span class="go">›</span></a>`;
   h += `<div class="tiles" style="margin-bottom:14px">
     <a href="#/k/map"><span class="ti">◎</span><b>Карта связей</b><small>${KR.nodes.length} страниц, ${KR.edges.length} связей</small></a>
     <a href="#/k/cards"><span class="ti">⟳</span><b>Карточки</b><small>${due ? 'пора повторить: ' + due : all ? 'в повторении: ' + all : 'появятся после чтения'}</small></a>
@@ -835,6 +836,27 @@ function kFollowHtml(n) {
   return `<div class="card fu"><h2 style="font-size:18px;margin:0 0 4px">Вопросы экзаменатора «вдогонку»</h2><p class="small muted" style="margin:0 0 6px">После основного ответа могут спросить что-то из этого. Сначала ответьте сами, потом откройте подсказку.</p>${fu.map(([q, a]) => `<details class="fuq"><summary>${esc(q)}</summary><div class="small">${esc(a)}</div></details>`).join('')}</div>`;
 }
 
+/* ---------- подборка для диссертации ---------- */
+function vKDiss() {
+  setTitle('Для диссертации', true);
+  const D2 = KR.diss || { groups: [], bib: [] }, k = kS();
+  const all = D2.groups.reduce((a, g) => a.concat(g.ids), []), rd = all.filter(i => k.rd[i]).length;
+  let h = `<div class="card small">Страницы «Кругозора», которые пригодятся для диссертации о концепте «память»: теория концепта, методы, философия и психология памяти. Прочитано ${rd} из ${all.length}. Внизу — заготовка списка литературы.</div>`;
+  D2.groups.forEach(g => {
+    h += `<div class="sect">${esc(g.h)}</div><div class="card"><p class="small muted" style="margin:0 0 4px">${esc(g.note)}</p><div class="tlist">${g.ids.filter(i => KN[i]).map(i => { const n = KN[i]; return `<a href="#/k/${i}"><span class="dot" style="background:${KT[n.t][1]};opacity:${k.rd[i] ? 1 : .35}"></span><span>${esc(n.h)}${n.tag ? `<small class="muted" style="display:block;font-size:13px">${esc(n.tag)}</small>` : ''}</span></a>`; }).join('')}</div></div>`;
+  });
+  const txt = D2.bib.map(b => b.items.join('\n')).join('\n');
+  h += `<div class="sect">Список литературы (заготовка)</div><div class="card small"><p style="margin:0 0 8px">Описания оформлены по ГОСТ Р 7.0.100–2018 в сокращённом виде — только из данных, которые проверялись для страниц приложения. Перед тем как вставить в диссертацию: <b>сверьте каждое описание с книгой или статьёй</b>, добавьте число страниц и страницы цитат, поставьте дату обращения к сайтам и включайте только то, что действительно прочитали. Требования вашего диссовета могут уточнять формат.</p>${D2.bib.map(b => `<p style="font-weight:700;margin:12px 0 4px">${esc(b.h)}</p><ol class="bib">${b.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`).join('')}
+    <textarea id="bibt" readonly class="bibt">${esc(txt)}</textarea><button class="btn block" id="bibc">Скопировать весь список</button></div>`;
+  app.innerHTML = h; window.scrollTo(0, 0);
+  $('#bibc').onclick = () => {
+    const ta = $('#bibt'); ta.select(); ta.setSelectionRange(0, ta.value.length);
+    const ok = () => toast('Список скопирован');
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(ok, () => { try { document.execCommand('copy'); ok(); } catch (e) { toast('Выделите текст и скопируйте вручную'); } });
+    else { try { document.execCommand('copy'); ok(); } catch (e) { toast('Выделите текст и скопируйте вручную'); } }
+  };
+}
+
 /* ---------- маршрут подготовки ---------- */
 const R_ = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const KROUTE = [
@@ -900,6 +922,7 @@ function kRoute(h) {
   if (h[0] === 'list') return vKList(h[1] || 'yazyk');
   if (h[0] === 'map') return vKMap();
   if (h[0] === 'route') return vKRoute();
+  if (h[0] === 'diss') return vKDiss();
   if (h[0] === 'time') return vKTime();
   if (h[0] === 'cmp') return h[1] ? vKCmp(h[1]) : vKCmpList();
   if (h[0] === 'cmpt') { const tb = KTB.find(x => x.id === h[1]); if (!tb) return vKCmpList(); return kTestScreen('Тест: ' + tb.h, kCmpItems(tb), 'cmp-' + tb.id, kS().tb, '#/k/cmp/' + tb.id); }

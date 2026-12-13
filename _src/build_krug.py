@@ -208,6 +208,20 @@ def parse_followups(path):
         if any(not a for _, a in qs): err(f'followups {n}', 'вопрос без ответа')
     return fu
 
+def parse_diss(path):
+    out = {'groups': [], 'bib': []}
+    if not os.path.exists(path): return out
+    for line in open(path, encoding='utf8'):
+        line = line.rstrip('\n')
+        if not line.strip() or line.startswith('# '): continue
+        if line.startswith('@@ group '):
+            h, _, note = line[9:].partition(' | '); out['groups'].append({'h': h.strip(), 'note': note.strip(), 'ids': []})
+        elif line.startswith('ids:'): out['groups'][-1]['ids'] = line[4:].split()
+        elif line.startswith('@@ bib '): out['bib'].append({'h': line[7:].strip(), 'items': []})
+        elif line.startswith('- '): out['bib'][-1]['items'].append(line[2:].strip())
+        else: err('diss', 'непонятная строка: ' + line[:40])
+    return out
+
 def main():
     ver = sys.argv[1] if len(sys.argv) > 1 else 'dev'
     nodes, lines, tests = [], [], {}
@@ -249,6 +263,10 @@ def main():
         for it in its:
             if it.get('_k') and it['_k'] not in ids | lids: err('tests ' + k, 'нет узла ' + it['_k'])
     tables = parse_tables(os.path.join(SRC, 'tables.txt'))
+    diss = parse_diss(os.path.join(SRC, 'diss.txt'))
+    for g in diss['groups']:
+        for i in g['ids']:
+            if i not in ids: err('diss ' + g['h'], 'нет узла ' + i)
     for tb in tables:
         for i in tb['ids']:
             if i and i not in ids: err('table ' + tb['id'], 'нет узла ' + i)
@@ -261,7 +279,7 @@ def main():
         print('\n'.join(ERR)); sys.exit(1)
     layout(nodes, edges)
     data = {'version': ver, 'lines': lines, 'nodes': nodes, 'edges': edges, 'tests': tests,
-            'logic': {'ch': lnodes, 'tests': ltests}, 'tables': tables, 'fu': parse_followups(os.path.join(SRC, 'followups.txt'))}
+            'logic': {'ch': lnodes, 'tests': ltests}, 'tables': tables, 'diss': diss, 'fu': parse_followups(os.path.join(SRC, 'followups.txt'))}
     js = 'window.KRUG=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n'
     open(os.path.join(ROOT, 'krug-data.js'), 'w', encoding='utf8').write(js)
     words = sum(len(' '.join(n['p']).split()) for n in nodes) + sum(len(' '.join(l['p']).split()) for l in lines)
