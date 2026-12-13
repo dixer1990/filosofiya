@@ -576,7 +576,10 @@ function vRef() {
     const term = $('#sq').value.trim().toLowerCase();
     const rl = $('#rl');
     if (term.length >= 3) { rl.innerHTML = search(term); return; }
-    rl.innerHTML = D.refs[refTab].map(r => `<div class="it"><div class="h">${esc(r.h)}</div><div class="small">${esc(r.d)}</div><div class="qs">${r.q.map(n => `<a href="#/q/${n}">№ ${n}</a>`).join('')}</div></div>`).join('');
+    const rk = typeof KREF === 'object' ? Object.keys(KREF).filter(id => KREF[id].k === refTab) : [], rin = rk.filter(id => kS().cd[id]).length;
+    const rhead = rk.length ? `<div class="it refcards"><div class="small">В карточках повторения: <b>${rin} из ${rk.length}</b>. ${rin < rk.length ? `<a href="javascript:void 0" id="refadd">Добавить ${{ N: 'все имена', T: 'все термины', D: 'все даты' }[refTab]}</a> — по 5 в день, начиная с завтра.` : 'Все уже в повторении.'}</div></div>` : '';
+    rl.innerHTML = rhead + D.refs[refTab].map(r => `<div class="it"><div class="h">${esc(r.h)}</div><div class="small">${esc(r.d)}</div><div class="qs">${r.q.map(n => `<a href="#/q/${n}">№ ${n}</a>`).join('')}</div></div>`).join('');
+    const ra = $('#refadd'); if (ra) ra.onclick = () => { const c = kRefAdd(refTab); toast('Добавлено карточек: ' + c); list(); };
   };
   app.querySelectorAll('[data-r]').forEach(a => a.onclick = () => { refTab = a.dataset.r; app.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === a)); list(); });
   $('#sq').oninput = list; list();

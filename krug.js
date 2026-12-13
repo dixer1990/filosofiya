@@ -59,7 +59,11 @@ function kMask(t, n) {
   n.h.replace(/[«»().,:;!?—]/g, ' ').split(/\s+/).filter(w => w.length > 3 && w[0] !== w[0].toLowerCase()).forEach(w => { const st = w.slice(0, Math.max(4, w.length - 2)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); r = r.replace(new RegExp(st + '[а-яёa-z]*', 'gi'), '…'); });
   return r;
 }
-const kDue = () => { const c = kS().cd, t = iso(today()); return Object.keys(c).filter(id => KN[id] && c[id].due <= t); };
+/* карточки из «Справочника»: термины, имена, даты */
+const KREFK = { T: ['Термин', '#2e7d4f', 'Дайте определение и вспомните, к каким билетам относится.'], N: ['Имя', '#2f3a6b', 'Кто это и чем важен для философии науки?'], D: ['Дата', '#b3402f', 'Что произошло в этом году?'] };
+const KREF = {}; ['T', 'N', 'D'].forEach(k => ((window.PHIL && PHIL.refs && PHIL.refs[k]) || []).forEach(r => { KREF['r:' + k + ':' + r.h] = Object.assign({ k }, r); }));
+function kRefAdd(kind) { const k = kS(); let d = 1, c = 0; Object.keys(KREF).forEach(id => { if (KREF[id].k === kind && !k.cd[id]) { k.cd[id] = { st: 0, due: addDays(d) }; if (++c % 5 === 0) d++; } }); save(); return c; }
+const kDue = () => { const c = kS().cd, t = iso(today()); return Object.keys(c).filter(id => (KN[id] || KREF[id]) && c[id].due <= t); };
 
 /* ---------- главная «Кругозора» ---------- */
 function vKHome() {
@@ -242,11 +246,11 @@ function kSelect(id) {
 function vKCards() {
   setTitle('Карточки', true);
   const k = kS(); const allDue = kDue(); const q = shuffle(allDue).slice(0, 20); let i = 0, good = 0;
-  if (!q.length) { app.innerHTML = `<div class="card"><h2>Сегодня повторять нечего</h2><p>Карточки появляются, когда вы открываете страницы «Кругозора». Первое повторение — на следующий день.</p><a class="btn block" href="#/k">К «Кругозору»</a></div>`; return; }
+  if (!q.length) { app.innerHTML = `<div class="card"><h2>Сегодня повторять нечего</h2><p>Карточки появляются, когда вы открываете страницы «Кругозора». Первое повторение — на следующий день. Термины, имена и даты из «Справочника» можно добавить в карточки на экране «Справочник».</p><a class="btn block" href="#/k">К «Кругозору»</a></div>`; return; }
   const show = () => {
     if (i >= q.length) { app.innerHTML = `<div class="card" style="text-align:center"><div class="timer">${good}/${q.length}</div><p>Повторение закончено.</p><a class="btn block" href="#/k">К «Кругозору»</a></div>`; return; }
-    const n = KN[q[i]], rev = kRevOk(n) && Math.random() < .4;
-    const front = rev ? `<div class="card flash">${kChip(n.t)}<p class="small muted" style="margin:10px 0 2px">Кто или что это?</p><h2 style="font-size:19px;margin:4px 0">${esc(n.tag)}</h2><div class="small muted">${esc(n.y || '')}</div>
+    const R = KREF[q[i]], n = R ? { id: q[i], h: R.h, key: [R.d] } : KN[q[i]], rev = !R && kRevOk(n) && Math.random() < .4;
+    const front = R ? `<div class="card flash"><span class="tchip" style="background:${KREFK[R.k][1]}">${KREFK[R.k][0]}</span><h2 style="font-size:22px;margin:8px 0 4px">${esc(R.h)}</h2><p class="small" style="margin-top:14px">${KREFK[R.k][2]}</p>` : rev ? `<div class="card flash">${kChip(n.t)}<p class="small muted" style="margin:10px 0 2px">Кто или что это?</p><h2 style="font-size:19px;margin:4px 0">${esc(n.tag)}</h2><div class="small muted">${esc(n.y || '')}</div>
       <ul class="small" style="margin:10px 0 0;padding-left:18px">${n.key.slice(0, 2).map(x => `<li>${esc(kMask(x, n))}</li>`).join('')}</ul>
       <p class="small" style="margin-top:12px">Назовите имя или понятие и вспомните, почему это важно.</p>`
       : `<div class="card flash">${kChip(n.t)}<h2 style="font-size:22px;margin:8px 0 4px">${esc(n.h)}</h2><div class="small muted">${esc(n.y || '')}</div>
@@ -254,7 +258,7 @@ function vKCards() {
     app.innerHTML = `<div class="prog">${q.map((_, j) => `<i class="${j < i ? 'd' : j === i ? 'c' : ''}"></i>`).join('')}</div>${allDue.length > q.length && i === 0 ? `<p class="small muted">Сегодня к повторению ${allDue.length}; здесь первые 20, остальные можно повторить следующим заходом.</p>` : ''}
       ${front}<div id="ans"></div><button class="btn block" id="sh">Показать ответ</button></div>`;
     $('#sh').onclick = () => {
-      $('#ans').innerHTML = `${rev ? `<h2 style="font-size:21px;margin:10px 0 6px">${esc(n.h)}</h2>` : ''}<div class="keybox"><ul>${n.key.map(x => `<li>${kText(x)}</li>`).join('')}</ul></div><a class="small" href="#/k/${n.id}">Открыть страницу целиком</a>
+      $('#ans').innerHTML = `${rev ? `<h2 style="font-size:21px;margin:10px 0 6px">${esc(n.h)}</h2>` : ''}<div class="keybox"><ul>${n.key.map(x => `<li>${kText(x)}</li>`).join('')}</ul></div>${R ? `<div class="small">${R.q.map(x => `<a href="#/q/${x}">№ ${x}</a>`).join(' · ')}</div>` : `<a class="small" href="#/k/${n.id}">Открыть страницу целиком</a>`}
         <div class="grade"><button class="g0" data-g="0">Не вспомнил</button><button class="g1" data-g="1">С трудом</button><button class="g2" data-g="2">Помню</button></div>`;
       $('#sh').remove();
       app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
